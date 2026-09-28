@@ -29,17 +29,16 @@ import java.util.Arrays;
 /**
  * Decoder for the Mode S extended squitter envelope (DF=17/18/19), as defined in
  * ICAO Annex 10 Volume IV §3.1.2.8.6 (DF=17), §3.1.2.8.7 (DF=18) and §3.1.2.8.8 (DF=19).
- * The format type code decoded here is the "TC"/"Subtype" subfield defined in ED-102B
- * §2.2.3.2.2 TABLE 2-9 (DF=17/18 ADS-B/TIS-B/ADS-R); payload content is specified per
- * format type code in ED-102B §2.2.3.2.3 through §2.2.3.2.7, or, for DF=19 military
- * extended squitters, by ICAO Annex 10 Volume IV §3.1.2.8.8.2.
+ * <p>
+ * Most extended squitters carry an ME field that starts with a format type code; they are
+ * {@link TypeCodedExtendedSquitter}s. Those that don't, such as military extended squitters and the
+ * TIS-B coarse position, extend this class directly.
  */
 public class ExtendedSquitter extends ModeSDownlinkMsg implements Serializable {
 
-    private static final long serialVersionUID = 8396282390353645782L;
+    private static final long serialVersionUID = 3142071849543499458L;
 
     private byte[] message;
-    private byte formatTypeCode;
 
     /**
      * protected no-arg constructor e.g. for serialization with Kryo
@@ -75,14 +74,11 @@ public class ExtendedSquitter extends ModeSDownlinkMsg implements Serializable {
     public ExtendedSquitter(ModeSDownlinkMsg reply) throws BadFormatException {
         super(reply);
 
-        if (getDownlinkFormat() < 17 || getDownlinkFormat() > 19 ||
-                (getDownlinkFormat() == 18 && getFirstField() == 7) ||
-                (getDownlinkFormat() == 19 && getFirstField() > 0))
+        if (getDownlinkFormat() < 17 || getDownlinkFormat() > 19)
             throw new BadFormatException("Message is not an extended squitter");
 
-        // extract the ME field, message bits 33-88
+        // message bits 33-88
         message = Arrays.copyOfRange(getPayload(), 3, 10);
-        formatTypeCode = getBitReader().readByte(33, 37);
     }
 
     /**
@@ -94,18 +90,10 @@ public class ExtendedSquitter extends ModeSDownlinkMsg implements Serializable {
         super(squitter);
 
         message = squitter.getMessage();
-        formatTypeCode = squitter.getFormatTypeCode();
     }
 
     /**
-     * @return The message's format type code, see ICAO Annex 10 Volume IV §3.1.2.8.6
-     */
-    public byte getFormatTypeCode() {
-        return formatTypeCode;
-    }
-
-    /**
-     * @return The message as 7-byte array
+     * @return message bits 33-88 as 7-byte array, which are the ME field for most extended squitters
      */
     public byte[] getMessage() {
         return message;
@@ -115,7 +103,6 @@ public class ExtendedSquitter extends ModeSDownlinkMsg implements Serializable {
     public String toString() {
         return "ExtendedSquitter{" + super.toString() +
                 ", message=" + Tools.toHexString(message) +
-                ", formatTypeCode=" + formatTypeCode +
                 '}';
     }
 
