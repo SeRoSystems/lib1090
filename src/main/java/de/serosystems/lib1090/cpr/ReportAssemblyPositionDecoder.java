@@ -29,8 +29,8 @@ import java.util.*;
 /**
  * Stateful decoder for positions with the rules the ADS-B standards give the Report Assembly Function, as far as
  * they concern the position of a target. The rules by which a target is acquired differ between the standards and
- * are those of the subclasses, see {@link ED102BPositionDecoder}. Common to the standards, with the same section
- * numbers in ED-102A and ED-102B, are:
+ * are those of the subclasses, {@link ED102APositionDecoder} and {@link ED102BPositionDecoder}. Common to both, with
+ * the same section numbers in ED-102A and ED-102B, are:
  * <ul>
  *     <li>the validation of the position that acquired the target by a second global decode, §2.2.10.6.2</li>
  *     <li>local decoding against the target's last position from then on, with the reasonableness test of
