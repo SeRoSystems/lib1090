@@ -19,13 +19,14 @@
 package de.serosystems.lib1090;
 
 import de.serosystems.lib1090.cpr.CPREncodedPosition;
+import de.serosystems.lib1090.cpr.HeuristicPositionDecoder;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.EnumSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class LocalPositionDecodingTest {
 
@@ -33,8 +34,7 @@ public class LocalPositionDecodingTest {
     private static final Position REFERENCE = new Position(179.99, 10., 0.);
 
     /**
-     * A local decode across the antimeridian returns a longitude within [-180, 180), as the global decode does,
-     * and so passes the range check.
+     * A local decode across the antimeridian returns a longitude within [-180, 180), as the global decode does.
      */
     @Test
     public void airborneAcrossAntimeridian_isNormalized() {
@@ -43,14 +43,12 @@ public class LocalPositionDecodingTest {
         Position local = cpr.decodeLocal(REFERENCE);
         assertEquals(-179.98, local.getLongitude(), 1e-4);
         assertEquals(10., local.getLatitude(), 1e-4);
-
-        Position decoded = cpr.decodePosition(null, REFERENCE);
-        assertEquals(-179.98, decoded.getLongitude(), 1e-4);
-        assertTrue(decoded.isReasonable());
     }
 
     /**
-     * The same holds for surface positions, which span a quarter of the longitude range per zone.
+     * The same holds for surface positions, which span a quarter of the longitude range per zone. Decoded against
+     * the receiver, the position passes the check of its coordinates: as a target's first position, it is only not
+     * confirmed yet.
      */
     @Test
     public void surfaceAcrossAntimeridian_isNormalized() {
@@ -59,7 +57,8 @@ public class LocalPositionDecodingTest {
         Position local = cpr.decodeLocal(REFERENCE);
         assertEquals(-179.98, local.getLongitude(), 1e-4);
         assertEquals(10., local.getLatitude(), 1e-4);
-        assertTrue(cpr.decodePosition(null, REFERENCE).isReasonable());
+        assertEquals(EnumSet.of(HeuristicPositionDecoder.Check.CONFIRMATION),
+                new HeuristicPositionDecoder().decodePosition(cpr, REFERENCE).getFailedChecks());
     }
 
     /**

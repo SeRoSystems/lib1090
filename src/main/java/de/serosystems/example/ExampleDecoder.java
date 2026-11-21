@@ -21,6 +21,7 @@ package de.serosystems.example;
 import de.serosystems.lib1090.Position;
 import de.serosystems.lib1090.StatefulModeSDecoder;
 import de.serosystems.lib1090.Tools;
+import de.serosystems.lib1090.cpr.HeuristicPositionDecoder;
 import de.serosystems.lib1090.decoding.diffbaroalt.DiffBaroAlt;
 import de.serosystems.lib1090.decoding.quality.SystemDesignAssurance;
 import de.serosystems.lib1090.exceptions.BadFormatException;
@@ -60,7 +61,9 @@ import java.util.Scanner;
  */
 public class ExampleDecoder {
     // The ModeSDecoder does all the magic for us
-    private final StatefulModeSDecoder decoder = new StatefulModeSDecoder();
+    // its type parameter is what the position decoder returns: by default, a position with the reasonableness
+    // checks it failed
+    private final StatefulModeSDecoder<HeuristicPositionDecoder.Result> decoder = StatefulModeSDecoder.create();
 
     /**
      *
@@ -101,11 +104,18 @@ public class ExampleDecoder {
 
             // use CPR to decode position
             // CPR needs at least 2 positions or a reference, otherwise we get null here
-            Position c0 = decoder.extractPosition(msg.getAddress(), ap, receiver);
+            HeuristicPositionDecoder.Result c0 = decoder.extractPosition(msg.getAddress(), ap, receiver);
             if (c0 == null)
                 System.out.println("Cannot decode position yet.");
-            else
-                System.out.println("Now at position (" + c0.getLatitude() + "," + c0.getLongitude() + ")");
+            else {
+                // latitude and longitude are decoded from the CPR encoded position; the altitude is that of the
+                // message, which is printed below
+                Position p0 = c0.getPosition();
+                System.out.println("Now at position (" + p0.getLatitude() + "," + p0.getLongitude() + ")");
+                // some transponders broadcast false positions, and a decode can come out wrong: check before use
+                if (!c0.isReasonable())
+                    System.out.println("          Position failed reasonableness checks: " + c0.getFailedChecks());
+            }
             System.out.println("          Horizontal containment radius limit/protection level: " +
                     ap.getContainmentRadius() + " (" + ap.getHorizontalContainmentRadiusLimit() + " m)");
 
@@ -141,12 +151,16 @@ public class ExampleDecoder {
             SurfacePositionMsg surfacePosition = (SurfacePositionMsg) msg;
             System.out.print("[" + icao24 + "]: ");
 
-            Position sPos0 = decoder.extractPosition(msg.getAddress(), surfacePosition, receiver);
+            HeuristicPositionDecoder.Result sPos0 = decoder.extractPosition(msg.getAddress(), surfacePosition, receiver);
             // decode the position if possible; prior position needed
             if (sPos0 == null)
                 System.out.println("Cannot decode position yet or no reference available (yet).");
-            else
-                System.out.println("Now at position (" + sPos0.getLatitude() + "," + sPos0.getLongitude() + ")");
+            else {
+                Position p0 = sPos0.getPosition();
+                System.out.println("Now at position (" + p0.getLatitude() + "," + p0.getLongitude() + ")");
+                if (!sPos0.isReasonable())
+                    System.out.println("          Position failed reasonableness checks: " + sPos0.getFailedChecks());
+            }
 
             if (surfacePosition.hasValidHeading())
                 System.out.println("          Heading: " + surfacePosition.getHeading() + "°");

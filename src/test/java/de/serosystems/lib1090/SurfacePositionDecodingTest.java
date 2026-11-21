@@ -18,6 +18,7 @@
 
 package de.serosystems.lib1090;
 
+import de.serosystems.lib1090.cpr.HeuristicPositionDecoder;
 import de.serosystems.lib1090.msgs.ModeSDownlinkMsg;
 import de.serosystems.lib1090.msgs.squitter.PositionMsg;
 import de.serosystems.lib1090.msgs.squitter.SurfacePositionMsg;
@@ -39,11 +40,11 @@ public class SurfacePositionDecodingTest {
 
     private final static String DATA_FILE = "20221005-DEDUPLICATED_MODE_S-Surface-Positions-a53436.json";
 
-    private StatefulModeSDecoder decoder;
+    private StatefulModeSDecoder<HeuristicPositionDecoder.Result> decoder;
 
     @BeforeEach
     public void setUp() {
-        decoder = new StatefulModeSDecoder();
+        decoder = StatefulModeSDecoder.create();
     }
 
     @Test
@@ -64,9 +65,11 @@ public class SurfacePositionDecodingTest {
             ModeSDownlinkMsg msg = decoder.decode(raw, timestamp);
 
             if (msg instanceof PositionMsg) {
-                Position pos = decoder.extractPosition(msg.getAddress(), (PositionMsg) msg, null);
+                HeuristicPositionDecoder.Result decoded =
+                        decoder.extractPosition(msg.getAddress(), (PositionMsg) msg, null);
                 if (msg instanceof SurfacePositionMsg) {
-                    assertTrue(pos.isReasonable());
+                    assertTrue(decoded.isReasonable());
+                    Position pos = decoded.getPosition();
                     assertEquals(Position.AltitudeType.ABOVE_GROUND_LEVEL, pos.getAltitudeType());
                     assertEquals(0., pos.getAltitude(), 0.);
                     assertEquals(38.85, pos.getLatitude(), 0.005);

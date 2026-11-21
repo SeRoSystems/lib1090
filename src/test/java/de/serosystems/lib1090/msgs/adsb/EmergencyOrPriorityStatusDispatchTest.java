@@ -58,7 +58,7 @@ class EmergencyOrPriorityStatusDispatchTest {
     }
 
     private static Class<?> decodedAtVersion(int version) throws Exception {
-        StatefulModeSDecoder decoder = newDecoder();
+        StatefulModeSDecoder<?> decoder = newDecoder();
         decoder.decode(operationalStatus(version), T);
         return decoder.decode(emergencyOrPriorityStatus(), T).getClass();
     }
@@ -76,7 +76,7 @@ class EmergencyOrPriorityStatusDispatchTest {
     /**
      * The synthetic messages of these tests carry no valid parity, so the parity check is disabled.
      */
-    private static StatefulModeSDecoder newDecoder() {
+    private static StatefulModeSDecoder<?> newDecoder() {
         return StatefulModeSDecoder.builder().checkParity(false).build();
     }
 }

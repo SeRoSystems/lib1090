@@ -19,6 +19,7 @@
 package de.serosystems.lib1090;
 
 import de.serosystems.lib1090.cpr.CPREncodedPosition;
+import de.serosystems.lib1090.cpr.HeuristicPositionDecoder;
 import de.serosystems.lib1090.cpr.PositionDecoder;
 import de.serosystems.lib1090.cpr.PositionDecoderSupplier;
 import de.serosystems.lib1090.decoding.diffbaroalt.DiffBaroAlt;
@@ -51,16 +52,20 @@ import java.util.function.Function;
  * which read and update the same state. To decode on several threads, use one instance per thread and route each
  * message to an instance by its address, e.g. {@code Math.floorMod(msg.getAddress().getAddress(), n)} for
  * {@code n} instances, so that a target's messages always reach the same instance in the order they were received.
+ *
+ * @param <P> what {@link #extractPosition} returns: defined by the position decoder, see
+ *            {@link Builder#positionDecoderSupplier(PositionDecoderSupplier)}; by default a
+ *            {@link HeuristicPositionDecoder.Result}
  */
 @SuppressWarnings("unused")
-public class StatefulModeSDecoder {
+public class StatefulModeSDecoder<P extends PositionResult> {
     private static final Duration DECODER_TIMEOUT = Duration.ofMillis(3600_000L);
     // the time without messages after which ED-102B §2.2.10.1.3 b deletes all records of a participant
     private static final Duration SILENCE_TIMEOUT = Duration.ofSeconds(250);
     private static final int CLEANUP_INTERVAL = 1_000_000;
 
     // the state of a new target, built once rather than as a capturing lambda on every lookup
-    private final Function<QualifiedAddress, DecoderData> newDecoderData;
+    private final Function<QualifiedAddress, DecoderData<P>> newDecoderData;
     private final boolean decodeDf19Adsb;
     private final boolean tisbV2CompatibilityMode;
     private final boolean checkParity;
@@ -69,19 +74,21 @@ public class StatefulModeSDecoder {
     private final boolean resetSilentTargets;
     // keyed by the qualified address including its source, so that ADS-B, ADS-R and TIS-B receptions
     // for the same address never share version, NIC supplements or CPR state (see QualifiedAddress)
-    private final Map<QualifiedAddress, DecoderData> decoderData = new HashMap<>();
+    private final Map<QualifiedAddress, DecoderData<P>> decoderData = new HashMap<>();
     private int afterLastCleanup;
     private Instant latestTimestamp;
 
     /**
      * Create an instance of the stateful decoder with default parameters.
      * Same as {@code StatefulModeSDecoder.builder().build()}.
+     *
+     * @return a new decoder with the default position decoder
      */
-    public StatefulModeSDecoder() {
-        this(new Builder());
+    public static StatefulModeSDecoder<HeuristicPositionDecoder.Result> create() {
+        return builder().build();
     }
 
-    private StatefulModeSDecoder(Builder builder) {
+    private StatefulModeSDecoder(Builder<P> builder) {
         this.newDecoderData = builder.positionDecoderSupplier.andThen(DecoderData::new);
         this.decodeDf19Adsb = builder.decodeDf19Adsb;
         this.tisbV2CompatibilityMode = builder.tisbV2CompatibilityMode;
@@ -191,7 +198,7 @@ public class StatefulModeSDecoder {
 
         // we need stateful decoding, because ADS-R version > 0 can only be assumed
         // if matching version info in operational status has been found.
-        DecoderData dd = getDecoderData(modes.getAddress(), timestamp);
+        DecoderData<P> dd = getDecoderData(modes.getAddress(), timestamp);
 
         // what kind of extended squitter?
         byte ftc = es1090.getFormatTypeCode();
@@ -307,7 +314,7 @@ public class StatefulModeSDecoder {
             int subtype = es1090.getMessage()[0] & 0x7;
 
             if (subtype == 1 || subtype == 2) { // velocity over ground
-                AirborneVelocityMsg velocity;
+                VelocityOverGroundMsg velocity;
                 switch (dd.adsbVersion) {
                     case 1:
                         velocity = new de.serosystems.lib1090.msgs.adsr.VelocityOverGroundV1Msg(es1090);
@@ -327,19 +334,19 @@ public class StatefulModeSDecoder {
                         velocity = velocityV3;
                         break;
                 }
-                dd.setDiffBaroAlt(velocity.getDiffBaroAlt(), timestamp);
+                dd.setVelocity(velocity.getDiffBaroAlt(), velocity.getGroundSpeed(), timestamp);
                 return (TypeCodedExtendedSquitter) velocity;
             } else if (subtype == 3 || subtype == 4) {  // airspeed & heading
                 switch (dd.adsbVersion) {
                     case 1:
                         de.serosystems.lib1090.msgs.adsr.AirspeedHeadingV1Msg a1 =
                                 new de.serosystems.lib1090.msgs.adsr.AirspeedHeadingV1Msg(es1090);
-                        dd.setDiffBaroAlt(a1.getDiffBaroAlt(), timestamp);
+                        dd.setVelocity(a1.getDiffBaroAlt(), null, timestamp);
                         return a1;
                     case 2:
                         de.serosystems.lib1090.msgs.adsr.AirspeedHeadingV2Msg a2 =
                                 new de.serosystems.lib1090.msgs.adsr.AirspeedHeadingV2Msg(es1090);
-                        dd.setDiffBaroAlt(a2.getDiffBaroAlt(), timestamp);
+                        dd.setVelocity(a2.getDiffBaroAlt(), null, timestamp);
                         return a2;
                     case 3:
                     default:
@@ -391,7 +398,7 @@ public class StatefulModeSDecoder {
         // interpret ME field as standard ADS-B
         TypeCodedExtendedSquitter es1090 = new TypeCodedExtendedSquitter(modes);
 
-        DecoderData dd = getDecoderData(modes.getAddress(), timestamp);
+        DecoderData<P> dd = getDecoderData(modes.getAddress(), timestamp);
 
         // what kind of extended squitter?
         byte ftc = es1090.getFormatTypeCode();
@@ -405,7 +412,7 @@ public class StatefulModeSDecoder {
             if (subtype == 1 || subtype == 2) {
                 de.serosystems.lib1090.msgs.tisb.VelocityOverGroundMsg vog =
                         new de.serosystems.lib1090.msgs.tisb.VelocityOverGroundMsg(es1090);
-                dd.setDiffBaroAlt(vog.getDiffBaroAlt(), timestamp);
+                dd.setVelocity(vog.getDiffBaroAlt(), vog.getGroundSpeed(), timestamp);
                 dd.nicSupplements = dd.nicSupplements.withA(vog.getNICSupplementA());
                 return vog;
             } else if ((subtype == 3 || subtype == 4) && tisbV2CompatibilityMode) {
@@ -413,7 +420,7 @@ public class StatefulModeSDecoder {
                 // as such in TIS-B v2 compatibility mode (see Builder#tisbV2CompatibilityMode)
                 de.serosystems.lib1090.msgs.tisb.AirspeedHeadingMsg ash =
                         new de.serosystems.lib1090.msgs.tisb.AirspeedHeadingMsg(es1090);
-                dd.setDiffBaroAlt(ash.getDiffBaroAlt(), timestamp);
+                dd.setVelocity(ash.getDiffBaroAlt(), null, timestamp);
                 dd.nicSupplements = dd.nicSupplements.withA(ash.getNICSupplementA());
                 return ash;
             }
@@ -437,7 +444,7 @@ public class StatefulModeSDecoder {
 
         // we need stateful decoding, because ADS-B version > 0 can only be assumed
         // if matching version info in operational status has been found.
-        DecoderData dd = getDecoderData(modes.getAddress(), timestamp);
+        DecoderData<P> dd = getDecoderData(modes.getAddress(), timestamp);
 
         // whether messages that version 0 does not define are decoded although the target's version is not
         // known, in the format of the version that defines them, see Builder#decodeBeforeVersionKnown
@@ -507,7 +514,7 @@ public class StatefulModeSDecoder {
             int subtype = es1090.getMessage()[0] & 0x7;
 
             if (subtype == 1 || subtype == 2) { // velocity over ground
-                AirborneVelocityMsg velocity;
+                VelocityOverGroundMsg velocity;
                 switch (dd.adsbVersion) {
                     case 0:
                         velocity = new VelocityOverGroundV0Msg(es1090);
@@ -530,21 +537,21 @@ public class StatefulModeSDecoder {
                         velocity = velocityV3;
                         break;
                 }
-                dd.setDiffBaroAlt(velocity.getDiffBaroAlt(), timestamp);
+                dd.setVelocity(velocity.getDiffBaroAlt(), velocity.getGroundSpeed(), timestamp);
                 return (TypeCodedExtendedSquitter) velocity;
             } else if (subtype == 3 || subtype == 4) {  // airspeed & heading
                 switch (dd.adsbVersion) {
                     case 0:
                         AirspeedHeadingV0Msg a0 = new AirspeedHeadingV0Msg(es1090);
-                        dd.setDiffBaroAlt(a0.getDiffBaroAlt(), timestamp);
+                        dd.setVelocity(a0.getDiffBaroAlt(), null, timestamp);
                         return a0;
                     case 1:
                         AirspeedHeadingV1Msg a1 = new AirspeedHeadingV1Msg(es1090);
-                        dd.setDiffBaroAlt(a1.getDiffBaroAlt(), timestamp);
+                        dd.setVelocity(a1.getDiffBaroAlt(), null, timestamp);
                         return a1;
                     case 2:
                         AirspeedHeadingV2Msg a2 = new AirspeedHeadingV2Msg(es1090);
-                        dd.setDiffBaroAlt(a2.getDiffBaroAlt(), timestamp);
+                        dd.setVelocity(a2.getDiffBaroAlt(), null, timestamp);
                         return a2;
                     case 3:
                     default:
@@ -723,31 +730,31 @@ public class StatefulModeSDecoder {
     }
 
     /**
-     * Decode CPR encoded position from airborne and surface position messages.
+     * Decode CPR encoded position from airborne and surface position messages, with the target's position decoder,
+     * and add the altitude of the message, if it has a valid one, see {@link PositionResult}.
      *
      * @param address  the target's qualified address to decode position for
      * @param msg      which contains the encoded position
      * @param receiver position for reasonableness test and as reference for surface positions (can be null); without
-     *                 it, a surface position decodes only once the target has a previous position, e.g. from its
-     *                 airborne phase
-     * @return decoded WGS84 position or null if message doesn't have a valid position or decoding fails
+     *                 it, the default position decoder decodes a surface position only once the target has a previous
+     *                 position, e.g. from its airborne phase
+     * @return what the position decoder returns, with the default one the decoded WGS84 position and the checks it
+     * failed, or null if decoding fails; null if message doesn't have a valid position. The altitude of a position
+     * is in feet, or null if the message has no valid one
      */
-    public Position extractPosition(QualifiedAddress address, PositionMsg msg, Position receiver) {
+    public P extractPosition(QualifiedAddress address, PositionMsg msg, Position receiver) {
         Objects.requireNonNull(address, "address must not be null");
 
         if (msg == null || !msg.hasValidPosition())
             return null;
 
         CPREncodedPosition cpr = msg.getCPREncodedPosition();
-        DecoderData dd = getDecoderData(address, cpr.getTimestamp());
-        Position pos = dd.posDec.decodePosition(cpr, receiver);
+        P position = getDecoderData(address, cpr.getTimestamp()).posDec.decodePosition(cpr, receiver);
 
-        if (pos != null && msg.hasValidAltitude()) {
-            pos.setAltitude(Double.valueOf(msg.getAltitude()));
-            pos.setAltitudeType(msg.getAltitudeType());
-        }
+        if (position != null && msg.hasValidAltitude())
+            position.setAltitude(Double.valueOf(msg.getAltitude()), msg.getAltitudeType());
 
-        return pos;
+        return position;
     }
 
     /**
@@ -767,7 +774,7 @@ public class StatefulModeSDecoder {
      */
     public byte getAdsbVersion(QualifiedAddress address) {
         if (address == null) return 0;
-        DecoderData dd = decoderData.get(address);
+        DecoderData<P> dd = decoderData.get(address);
         return dd == null ? 0 : dd.adsbVersion;
     }
 
@@ -783,7 +790,7 @@ public class StatefulModeSDecoder {
      */
     public DiffBaroAlt getDiffBaroAlt(ModeSDownlinkMsg reply) {
         if (reply == null) return null;
-        DecoderData dd = decoderData.get(reply.getAddress());
+        DecoderData<P> dd = decoderData.get(reply.getAddress());
         return dd == null ? null : dd.geoMinusBaro;
     }
 
@@ -800,7 +807,7 @@ public class StatefulModeSDecoder {
      */
     public Instant getDiffBaroAltTimestamp(ModeSDownlinkMsg reply) {
         if (reply == null) return null;
-        DecoderData dd = decoderData.get(reply.getAddress());
+        DecoderData<P> dd = decoderData.get(reply.getAddress());
         return dd == null ? null : dd.geoMinusBaroTimestamp;
     }
 
@@ -815,8 +822,8 @@ public class StatefulModeSDecoder {
         decoderData.values().removeIf(dd -> dd.lastUsed.isBefore(cutoff));
     }
 
-    private DecoderData getDecoderData(QualifiedAddress address, Instant timestamp) {
-        DecoderData dd = decoderData.computeIfAbsent(address, newDecoderData);
+    private DecoderData<P> getDecoderData(QualifiedAddress address, Instant timestamp) {
+        DecoderData<P> dd = decoderData.computeIfAbsent(address, newDecoderData);
 
         // after a long silence, the target starts over (ED-102B §2.2.10.1.3 b); only a gap forward in time counts
         if (resetSilentTargets && dd.lastUsed != null &&
@@ -832,39 +839,47 @@ public class StatefulModeSDecoder {
     /**
      * Create a new builder for this decoder.
      *
-     * @return builder
+     * @return builder, with the default position decoder
      */
-    public static Builder builder() {
-        return new Builder();
+    public static Builder<HeuristicPositionDecoder.Result> builder() {
+        return new Builder<>(PositionDecoderSupplier.heuristicPositionDecoder());
     }
 
     /**
      * Represents the state of a decoder for a certain target
      */
-    private static class DecoderData {
+    private static class DecoderData<P extends PositionResult> {
         byte adsbVersion;
         NICSupplements nicSupplements = NICSupplements.none();
         DiffBaroAlt geoMinusBaro;
         Instant geoMinusBaroTimestamp;
         Instant lastUsed;
-        PositionDecoder posDec;
+        PositionDecoder<P> posDec;
 
-        DecoderData(PositionDecoder posDec) {
+        DecoderData(PositionDecoder<P> posDec) {
             adsbVersion = 0;
             this.posDec = posDec;
         }
 
-        void setDiffBaroAlt(DiffBaroAlt diffBaroAlt, Instant timestamp) {
+        /**
+         * What an airborne velocity message tells about the target beyond itself.
+         *
+         * @param groundSpeed in knots; null if the message reports none
+         */
+        void setVelocity(DiffBaroAlt diffBaroAlt, Double groundSpeed, Instant timestamp) {
             geoMinusBaro = diffBaroAlt;
             geoMinusBaroTimestamp = timestamp;
+            posDec.updateGroundSpeed(groundSpeed, timestamp);
         }
     }
 
     /**
      * Builder for {@link StatefulModeSDecoder}.
+     *
+     * @param <P> what the position decoders return, see {@link #positionDecoderSupplier(PositionDecoderSupplier)}
      */
-    public static class Builder {
-        private PositionDecoderSupplier positionDecoderSupplier = PositionDecoderSupplier.statefulPositionDecoder();
+    public static class Builder<P extends PositionResult> {
+        private final PositionDecoderSupplier<P> positionDecoderSupplier;
         private boolean decodeDf19Adsb = false;
         private boolean tisbV2CompatibilityMode = true;
         private boolean checkParity = true;
@@ -872,7 +887,8 @@ public class StatefulModeSDecoder {
         private boolean decodeTypeCodeZero = false;
         private boolean resetSilentTargets = true;
 
-        private Builder() {
+        private Builder(PositionDecoderSupplier<P> positionDecoderSupplier) {
+            this.positionDecoderSupplier = Objects.requireNonNull(positionDecoderSupplier, "positionDecoderSupplier");
         }
 
         /**
@@ -880,24 +896,35 @@ public class StatefulModeSDecoder {
          * reasonableness tests. If your data comes from a heterogeneous receiver network with
          * fluctuating timestamps, you might want to use {@link #positionDecoderSupplierDefault(boolean)}
          * with speed tests disabled.
+         * <p>
+         * The position decoder defines what {@link StatefulModeSDecoder#extractPosition} returns, so this gives a
+         * builder for a decoder of that type. It has the options set so far; this builder stays as it is.
          *
          * @param positionDecoderSupplier a custom {@link PositionDecoderSupplier}
-         * @return this builder
+         * @param <Q>                     what the position decoders return
+         * @return a builder with the given position decoder supplier and the options of this one
          */
-        public Builder positionDecoderSupplier(PositionDecoderSupplier positionDecoderSupplier) {
-            this.positionDecoderSupplier = positionDecoderSupplier;
-            return this;
+        public <Q extends PositionResult> Builder<Q> positionDecoderSupplier(
+                PositionDecoderSupplier<Q> positionDecoderSupplier) {
+            Builder<Q> builder = new Builder<>(positionDecoderSupplier);
+            builder.decodeDf19Adsb = decodeDf19Adsb;
+            builder.tisbV2CompatibilityMode = tisbV2CompatibilityMode;
+            builder.checkParity = checkParity;
+            builder.decodeBeforeVersionKnown = decodeBeforeVersionKnown;
+            builder.decodeTypeCodeZero = decodeTypeCodeZero;
+            builder.resetSilentTargets = resetSilentTargets;
+            return builder;
         }
 
         /**
          * Sets the default position decoder supplier, but can disable the speed test.
          *
          * @param disableSpeedTest disable speed test
-         * @return this builder
+         * @return a builder with the default position decoder supplier and the options of this one, see
+         * {@link #positionDecoderSupplier(PositionDecoderSupplier)}
          */
-        public Builder positionDecoderSupplierDefault(boolean disableSpeedTest) {
-            this.positionDecoderSupplier = PositionDecoderSupplier.statefulPositionDecoder(disableSpeedTest);
-            return this;
+        public Builder<HeuristicPositionDecoder.Result> positionDecoderSupplierDefault(boolean disableSpeedTest) {
+            return positionDecoderSupplier(PositionDecoderSupplier.heuristicPositionDecoder(disableSpeedTest));
         }
 
         /**
@@ -911,7 +938,7 @@ public class StatefulModeSDecoder {
          * @param decodeDf19Adsb whether to decode DF=19/AF=0 as ADS-B
          * @return this builder
          */
-        public Builder decodeDf19Adsb(boolean decodeDf19Adsb) {
+        public Builder<P> decodeDf19Adsb(boolean decodeDf19Adsb) {
             this.decodeDf19Adsb = decodeDf19Adsb;
             return this;
         }
@@ -930,7 +957,7 @@ public class StatefulModeSDecoder {
          * @param tisbV2CompatibilityMode whether to decode CF=3, CF=2 with IMF=1 and velocity subtypes 3/4
          * @return this builder
          */
-        public Builder tisbV2CompatibilityMode(boolean tisbV2CompatibilityMode) {
+        public Builder<P> tisbV2CompatibilityMode(boolean tisbV2CompatibilityMode) {
             this.tisbV2CompatibilityMode = tisbV2CompatibilityMode;
             return this;
         }
@@ -949,7 +976,7 @@ public class StatefulModeSDecoder {
          * @return this builder
          * @see ModeSDownlinkMsg#checkParity()
          */
-        public Builder checkParity(boolean checkParity) {
+        public Builder<P> checkParity(boolean checkParity) {
             this.checkParity = checkParity;
             return this;
         }
@@ -988,7 +1015,7 @@ public class StatefulModeSDecoder {
          *                                 target's version is known
          * @return this builder
          */
-        public Builder decodeBeforeVersionKnown(boolean decodeBeforeVersionKnown) {
+        public Builder<P> decodeBeforeVersionKnown(boolean decodeBeforeVersionKnown) {
             this.decodeBeforeVersionKnown = decodeBeforeVersionKnown;
             return this;
         }
@@ -1013,7 +1040,7 @@ public class StatefulModeSDecoder {
          *                           position messages
          * @return this builder
          */
-        public Builder decodeTypeCodeZero(boolean decodeTypeCodeZero) {
+        public Builder<P> decodeTypeCodeZero(boolean decodeTypeCodeZero) {
             this.decodeTypeCodeZero = decodeTypeCodeZero;
             return this;
         }
@@ -1034,7 +1061,7 @@ public class StatefulModeSDecoder {
          * @param resetSilentTargets whether a target starts over after more than 250 seconds without messages
          * @return this builder
          */
-        public Builder resetSilentTargets(boolean resetSilentTargets) {
+        public Builder<P> resetSilentTargets(boolean resetSilentTargets) {
             this.resetSilentTargets = resetSilentTargets;
             return this;
         }
@@ -1042,8 +1069,8 @@ public class StatefulModeSDecoder {
         /**
          * @return a new {@link StatefulModeSDecoder} instance configured by this builder
          */
-        public StatefulModeSDecoder build() {
-            return new StatefulModeSDecoder(this);
+        public StatefulModeSDecoder<P> build() {
+            return new StatefulModeSDecoder<>(this);
         }
     }
 
@@ -1069,7 +1096,7 @@ public class StatefulModeSDecoder {
      * unrecognized selector used to make the whole message throw, so the state was never updated. The
      * difference is that the rest of the message now decodes.
      */
-    private static void captureNICSupplements(DecoderData dd, CapabilityClassCode cc) {
+    private static void captureNICSupplements(DecoderData<?> dd, CapabilityClassCode cc) {
         if (cc instanceof ADSRAirborneCapabilityClassCode)
             dd.nicSupplements = dd.nicSupplements.withB(
                     ((ADSRAirborneCapabilityClassCode) cc).getNICSupplementB());

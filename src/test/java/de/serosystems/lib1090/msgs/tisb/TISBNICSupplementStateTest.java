@@ -72,7 +72,7 @@ class TISBNICSupplementStateTest {
         return frame(me);
     }
 
-    private static FineAirbornePositionMsg positionAfter(StatefulModeSDecoder decoder) throws Exception {
+    private static FineAirbornePositionMsg positionAfter(StatefulModeSDecoder<?> decoder) throws Exception {
         return (FineAirbornePositionMsg) decoder.decode(position(), T);
     }
 
@@ -81,7 +81,7 @@ class TISBNICSupplementStateTest {
      */
     @Test
     void testSupplementAReachesTheFollowingPosition() throws Exception {
-        StatefulModeSDecoder decoder = newDecoder();
+        StatefulModeSDecoder<?> decoder = newDecoder();
         decoder.decode(velocity(true), T);
 
         FineAirbornePositionMsg position = positionAfter(decoder);
@@ -94,7 +94,7 @@ class TISBNICSupplementStateTest {
      */
     @Test
     void testAClearSupplementReachesItToo() throws Exception {
-        StatefulModeSDecoder decoder = newDecoder();
+        StatefulModeSDecoder<?> decoder = newDecoder();
         decoder.decode(velocity(false), T);
 
         FineAirbornePositionMsg position = positionAfter(decoder);
@@ -121,7 +121,7 @@ class TISBNICSupplementStateTest {
      */
     @Test
     void testTheSetSupplementIsNoLongerLostToTheVersionZeroTable() throws Exception {
-        StatefulModeSDecoder decoder = newDecoder();
+        StatefulModeSDecoder<?> decoder = newDecoder();
         decoder.decode(velocity(true), T);
 
         assertEquals(ContainmentRadius.BELOW_75, positionAfter(decoder).getContainmentRadius());
@@ -130,7 +130,7 @@ class TISBNICSupplementStateTest {
     /**
      * The synthetic messages of these tests carry no valid parity, so the parity check is disabled.
      */
-    private static StatefulModeSDecoder newDecoder() {
+    private static StatefulModeSDecoder<?> newDecoder() {
         return StatefulModeSDecoder.builder().checkParity(false).build();
     }
 }

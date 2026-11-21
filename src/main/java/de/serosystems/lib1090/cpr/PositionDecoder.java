@@ -19,17 +19,37 @@
 package de.serosystems.lib1090.cpr;
 
 import de.serosystems.lib1090.Position;
+import de.serosystems.lib1090.PositionResult;
 
-public interface PositionDecoder {
+import java.time.Instant;
+
+/**
+ * Decodes the CPR encoded positions of one target, in the order they were received.
+ *
+ * @param <P> what a decode returns: the decoder defines it, e.g. a position together with the outcome of its checks
+ *            as {@link HeuristicPositionDecoder.Result}, the type of {@link HeuristicPositionDecoder}
+ */
+public interface PositionDecoder<P extends PositionResult> {
     /**
-     * Decodes position with speed estimation-based reasonableness test.
+     * Decodes the next position of the target.
      *
      * @param cpr      CPR encoded position
-     * @param receiver position of the receiver for surface decoding and to check if received position was more than 700km away;
-     *                 null disables checks and surface decoding
-     * @return WGS84 coordinates with latitude and longitude in dec degrees, and altitude in feet. altitude might be null
-     * if unavailable. On error, the returned position is null. Check the .isReasonable() flag before using
-     * the position.
+     * @param receiver position of the receiver, e.g. as the reference for surface positions and for range checks;
+     *                 may be null if unknown
+     * @return the decoded position as the decoder defines it, without altitude; null if the position cannot be
+     * decoded (yet)
      */
-    Position decodePosition(CPREncodedPosition cpr, Position receiver);
+    P decodePosition(CPREncodedPosition cpr, Position receiver);
+
+    /**
+     * Tells the decoder the ground speed of the target, for rules that depend on it, e.g. the time an even and an
+     * odd position may be apart for a global decode. {@link de.serosystems.lib1090.StatefulModeSDecoder} calls this
+     * for every airborne velocity message of the target it decodes. Does nothing by default.
+     *
+     * @param knots     ground speed in knots; null if the velocity message reports none, e.g. an airspeed and
+     *                  heading message
+     * @param timestamp time of applicability (or reception) of the velocity message
+     */
+    default void updateGroundSpeed(Double knots, Instant timestamp) {
+    }
 }

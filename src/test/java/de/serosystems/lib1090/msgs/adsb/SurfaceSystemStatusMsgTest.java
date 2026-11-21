@@ -45,7 +45,7 @@ class SurfaceSystemStatusMsgTest {
      */
     @Test
     void decoderDispatchesTypeCode24Subtype1() throws Exception {
-        StatefulModeSDecoder decoder = StatefulModeSDecoder.builder()
+        StatefulModeSDecoder<?> decoder = StatefulModeSDecoder.builder()
                 .checkParity(false) // the synthetic message carries no valid parity
                 .build();
         assertInstanceOf(SurfaceSystemStatusMsg.class, decoder.decode(MESSAGE, Instant.EPOCH));
