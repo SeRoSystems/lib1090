@@ -39,4 +39,25 @@ public interface PositionDecoderSupplier<P extends PositionResult>
             final boolean disableSpeedTest) {
         return address -> new HeuristicPositionDecoder(disableSpeedTest);
     }
+
+    /**
+     * @return a supplier of decoders with the rules of ED-102B, for a receiver on the ground with a maximum
+     * operating range of 300 NM, see {@link ED102BPositionDecoder}
+     */
+    static PositionDecoderSupplier<ReportAssemblyPositionDecoder.Result> ed102bPositionDecoder() {
+        return ed102bPositionDecoder(true, ED102BPositionDecoder.DEFAULT_MAX_RANGE);
+    }
+
+    /**
+     * @param receiverOnGround whether the receiver is on the ground, see
+     *                         {@link ED102BPositionDecoder#ED102BPositionDecoder(boolean, double, boolean)}
+     * @param maxRange         maximum operating range of the receiver [m]
+     * @return a supplier of decoders with the rules of ED-102B, see {@link ED102BPositionDecoder}; a TIS-B target
+     * gets one with the rules for TIS-B
+     */
+    static PositionDecoderSupplier<ReportAssemblyPositionDecoder.Result> ed102bPositionDecoder(
+            final boolean receiverOnGround, final double maxRange) {
+        return address -> new ED102BPositionDecoder(receiverOnGround, maxRange,
+                address.getSource() == QualifiedAddress.Source.TIS_B);
+    }
 }
