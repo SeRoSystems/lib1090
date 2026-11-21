@@ -18,17 +18,25 @@
 
 package de.serosystems.lib1090.cpr;
 
+import de.serosystems.lib1090.PositionResult;
 import de.serosystems.lib1090.msgs.QualifiedAddress;
 
 import java.util.function.Function;
 
-public interface PositionDecoderSupplier extends Function<QualifiedAddress, PositionDecoder> {
+/**
+ * Creates the position decoder of a new target.
+ *
+ * @param <P> what the decoders return, see {@link PositionDecoder}
+ */
+public interface PositionDecoderSupplier<P extends PositionResult>
+        extends Function<QualifiedAddress, PositionDecoder<P>> {
 
-    static PositionDecoderSupplier statefulPositionDecoder() {
-        return address -> new StatefulPositionDecoder();
+    static PositionDecoderSupplier<HeuristicPositionDecoder.Result> heuristicPositionDecoder() {
+        return address -> new HeuristicPositionDecoder();
     }
 
-    static PositionDecoderSupplier statefulPositionDecoder(final boolean disableSpeedTest) {
-        return address -> new StatefulPositionDecoder(disableSpeedTest);
+    static PositionDecoderSupplier<HeuristicPositionDecoder.Result> heuristicPositionDecoder(
+            final boolean disableSpeedTest) {
+        return address -> new HeuristicPositionDecoder(disableSpeedTest);
     }
 }

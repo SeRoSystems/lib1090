@@ -78,6 +78,23 @@ and CPR decoding made since v4.1.3.
   as not reasonable. It now returns none and keeps its reference, unless the position was decoded globally as well,
   which then is not reasonable: it does not match a local decode. The check of the coordinates of a position is
   gone, since no decode returns a position that fails it
+- Renamed `StatefulPositionDecoder` to `HeuristicPositionDecoder`, and
+  `PositionDecoderSupplier.statefulPositionDecoder(...)` to `heuristicPositionDecoder(...)`: its rules for decoding
+  and checking positions are the library's own, one set of rules among others.
+  `CPREncodedPosition.decodePosition(...)` is removed, since its checks are part of those rules and now applied by
+  the decoder; `decodeGlobal(...)` and `decodeLocal(...)` decode without checks
+- `Position` no longer carries the reasonable flag: `isReasonable()` and `setReasonable()` are gone.
+  `HeuristicPositionDecoder` returns a `HeuristicPositionDecoder.Result` instead, which holds the position and the
+  reasonableness checks it failed, as a set of `HeuristicPositionDecoder.Check` from `getFailedChecks()`;
+  `isReasonable()` tells whether it failed none. The checks themselves are unchanged
+- `PositionDecoder`, `PositionDecoderSupplier` and `StatefulModeSDecoder` have a type parameter for what a position
+  decoder returns, and `StatefulModeSDecoder.extractPosition(...)` returns just that: a
+  `HeuristicPositionDecoder.Result` with the default position decoder, whatever a custom one defines otherwise. The
+  type is a `PositionResult`, the new interface through which `extractPosition(...)` adds the altitude of the
+  message; `Position` is one. `StatefulModeSDecoder.create()` replaces the no-argument constructor, which cannot
+  tell the type. `positionDecoderSupplier(...)` and `positionDecoderSupplierDefault(...)` of the builder return a new
+  builder of the position decoder's type with the options set so far, and leave the builder they are called on as it
+  is
 - The altitude of a position decoded from a message without a valid altitude is `null`; after a global decode, it
   was 0
 - Operational status messages no longer expose Capability Class Code and Operational Mode Code subfields directly.
@@ -254,7 +271,9 @@ and CPR decoding made since v4.1.3.
 - Added `IMFMsg` interface exposing the ICAO Mode A Flag across ADS-R/TIS-B messages that carry it
 - Added `BitReader` utility for bit-range and boolean extraction from byte arrays, replacing ad-hoc bit-fiddling
 - Added `StatefulModeSDecoder.builder()`, exposing `decodeDf19Adsb`, `tisbV2CompatibilityMode`, and a configurable
-  position decoder supplier, alongside the retained no-arg constructor
+  position decoder supplier
+- `PositionDecoder.updateGroundSpeed(...)`, which does nothing by default, tells a position decoder the ground
+  speed of each airborne velocity message of its target; `StatefulModeSDecoder` calls it
 - Added `SurfaceSystemStatusMsg.getSurfaceSystemStatusEncoded()`, the 48-bit, manufacturer-defined content of the
   message (ED-102B §2.2.3.2.7.4.3.1), which was reachable only by slicing `getMessage()`
 - Added `StatefulModeSDecoder.builder().checkParity(boolean)`, enabled by default, see Breaking Changes

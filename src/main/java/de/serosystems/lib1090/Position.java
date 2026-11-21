@@ -26,7 +26,7 @@ import static java.lang.Math.*;
 /**
  * Container class for WGS84 positions
  */
-public class Position implements Serializable {
+public class Position implements Serializable, PositionResult {
     private static final long serialVersionUID = 1562401753853965728L;
 
     // WGS84 ellipsoid constants
@@ -38,7 +38,6 @@ public class Position implements Serializable {
     private Double longitude;
     private Double latitude;
     private Double altitude;
-    private boolean reasonable;
 
     public enum AltitudeType {
         BAROMETRIC_ALTITUDE, // as reported by the transponder
@@ -54,8 +53,6 @@ public class Position implements Serializable {
         latitude = null;
         altitude = null;
         altitude_type = AltitudeType.UNKNOWN;
-
-        setReasonable(true); // be optimistic :-)
     }
 
     /**
@@ -69,7 +66,6 @@ public class Position implements Serializable {
         latitude = lat;
         altitude = alt;
         this.altitude_type = altType;
-        setReasonable(true);
     }
 
     /**
@@ -84,7 +80,6 @@ public class Position implements Serializable {
         latitude = lat;
         altitude = alt;
         this.altitude_type = AltitudeType.UNKNOWN;
-        setReasonable(true);
     }
 
     /**
@@ -127,6 +122,16 @@ public class Position implements Serializable {
      */
     public void setAltitude(Double altitude) {
         this.altitude = altitude;
+    }
+
+    /**
+     * @param altitude     in feet
+     * @param altitudeType reference system of altitude of this position
+     */
+    @Override
+    public void setAltitude(Double altitude, AltitudeType altitudeType) {
+        this.altitude = altitude;
+        this.altitude_type = altitudeType;
     }
 
     /**
@@ -239,34 +244,12 @@ public class Position implements Serializable {
         );
     }
 
-    /**
-     * This is used to mark positions as unreasonable if a
-     * plausibility check fails during decoding. Some transponders
-     * broadcast false positions and if detected, this flag is unset.
-     * Note that we assume positions to be reasonable by default.
-     *
-     * @return true if position has been flagged reasonable by the decoder
-     */
-    public boolean isReasonable() {
-        return reasonable;
-    }
-
-    /**
-     * Set/unset reasonable flag.
-     *
-     * @param reasonable false if position is considered unreasonable
-     */
-    public void setReasonable(boolean reasonable) {
-        this.reasonable = reasonable;
-    }
-
     @Override
     public String toString() {
         return "Position{" +
                 "latitude=" + latitude +
                 ", longitude=" + longitude +
                 ", altitude=" + altitude +
-                ", reasonable=" + reasonable +
                 ", altitude_type=" + altitude_type +
                 '}';
     }
@@ -278,7 +261,6 @@ public class Position implements Serializable {
 
         Position position = (Position) o;
 
-        if (reasonable != position.reasonable) return false;
         if (!Objects.equals(longitude, position.longitude)) return false;
         if (!Objects.equals(latitude, position.latitude)) return false;
         if (!Objects.equals(altitude, position.altitude)) return false;
@@ -290,7 +272,6 @@ public class Position implements Serializable {
         int result = longitude != null ? longitude.hashCode() : 0;
         result = 31 * result + (latitude != null ? latitude.hashCode() : 0);
         result = 31 * result + (altitude != null ? altitude.hashCode() : 0);
-        result = 31 * result + (reasonable ? 1 : 0);
         result = 31 * result + (altitude_type != null ? altitude_type.hashCode() : 0);
         return result;
     }

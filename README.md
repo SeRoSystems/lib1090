@@ -65,14 +65,18 @@ The Comm-D data link and military ES are not parsed.
 
 ### Decoder options
 
-`new StatefulModeSDecoder()` uses the defaults below. To change any of them, use the builder:
+`StatefulModeSDecoder.create()` uses the defaults below. To change any of them, use the builder:
 
 ```java
-StatefulModeSDecoder decoder = StatefulModeSDecoder.builder()
+StatefulModeSDecoder<HeuristicPositionDecoder.Result> decoder = StatefulModeSDecoder.builder()
         .checkParity(false)
         .decodeBeforeVersionKnown(false)
         .build();
 ```
+
+The type parameter is what the position decoder returns from `extractPosition(...)`: by default a
+`HeuristicPositionDecoder.Result`, the position with the reasonableness checks it failed. It is a `PositionResult`,
+so that `extractPosition(...)` can add the altitude of the message to the position decoded from it.
 
 | Option                     | Default                   | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 |----------------------------|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -82,7 +86,7 @@ StatefulModeSDecoder decoder = StatefulModeSDecoder.builder()
 | `resetSilentTargets`       | `true`                    | A target that sends no message for more than 250 seconds starts over with its next one: its ADS-B version, NIC supplements, CPR frames and altitude difference are dropped, as ED-102B §2.2.10.1.3 b requires, so that it is decoded as version 0 until its next operational status. Disabled, a target keeps its state until the cleanup removes it after an hour.                                                                                                                                 |
 | `tisbV2CompatibilityMode`  | `true`                    | Decodes TIS-B formats that version 2 used and ED-102B reserves: the coarse airborne position (CF=3), targets addressed by Mode A code and track file number (CF=2 with IMF=1), and the airspeed and heading velocity subtypes 3 and 4.                                                                                                                                                                                                                                                              |
 | `decodeDf19Adsb`           | `false`                   | Decodes DF=19 with AF=0 as ADS-B. ED-102B no longer allows it, since such a message is not guaranteed to be in the ADS-B format; enable it only for legacy data that relies on it.                                                                                                                                                                                                                                                                                                                  |
-| `positionDecoderSupplier`  | stateful, with speed test | The position decoder for each target. The default decodes CPR globally and locally with its own reasonableness tests, including a speed test. `positionDecoderSupplierDefault(true)` keeps it but disables the speed test, which helps with networks of receivers whose timestamps fluctuate; `positionDecoderSupplier(...)` sets custom logic.                                                                                                                                                     |
+| `positionDecoderSupplier`  | stateful, with speed test | The position decoder for each target, which defines what `extractPosition(...)` returns. The default, `HeuristicPositionDecoder`, decodes CPR globally and locally with its own reasonableness checks, including a speed test. `positionDecoderSupplierDefault(true)` keeps it but disables the speed test, which helps with networks of receivers whose timestamps fluctuate; `positionDecoderSupplier(...)` sets custom logic with its own return type. Both return a new builder.                |
 
 ### Decoding on several threads
 
