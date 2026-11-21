@@ -21,6 +21,7 @@ package de.serosystems.lib1090.cpr;
 import de.serosystems.lib1090.PositionResult;
 import de.serosystems.lib1090.msgs.QualifiedAddress;
 
+import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -76,5 +77,31 @@ public interface PositionDecoderSupplier<P extends PositionResult>
             final boolean receiverOnGround, final double maxRange) {
         return address -> new ED102BPositionDecoder(receiverOnGround, maxRange,
                 address.getSource() == QualifiedAddress.Source.TIS_B);
+    }
+
+    /**
+     * @return a supplier of decoders that decode each position with the library's own rules and with those of
+     * ED-102B, both with their defaults, see {@link HybridPositionDecoder}: the first result is that of a
+     * {@link HeuristicPositionDecoder}, the second one that of an {@link ED102BPositionDecoder}
+     */
+    static PositionDecoderSupplier<HybridPositionDecoder.Result<HeuristicPositionDecoder.Result,
+            ReportAssemblyPositionDecoder.Result>> hybridPositionDecoder() {
+        return hybridPositionDecoder(heuristicPositionDecoder(), ed102bPositionDecoder());
+    }
+
+    /**
+     * @param first  supplier of the first decoder of each target, must not be null
+     * @param second supplier of the second decoder of each target, must not be null
+     * @param <A>    what the first decoders return
+     * @param <B>    what the second decoders return
+     * @return a supplier of decoders that decode each position with a decoder of either supplier, see
+     * {@link HybridPositionDecoder}
+     */
+    static <A extends PositionResult, B extends PositionResult>
+    PositionDecoderSupplier<HybridPositionDecoder.Result<A, B>> hybridPositionDecoder(
+            final PositionDecoderSupplier<A> first, final PositionDecoderSupplier<B> second) {
+        Objects.requireNonNull(first, "first must not be null");
+        Objects.requireNonNull(second, "second must not be null");
+        return address -> new HybridPositionDecoder<>(first.apply(address), second.apply(address));
     }
 }
