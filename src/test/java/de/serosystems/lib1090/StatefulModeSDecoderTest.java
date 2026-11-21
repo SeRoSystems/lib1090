@@ -18,6 +18,9 @@
 
 package de.serosystems.lib1090;
 
+import de.serosystems.lib1090.cpr.CPREncodedPosition;
+import de.serosystems.lib1090.cpr.HeuristicPositionDecoder;
+import de.serosystems.lib1090.cpr.PositionDecoder;
 import de.serosystems.lib1090.decoding.Bound;
 import de.serosystems.lib1090.decoding.Interval;
 import de.serosystems.lib1090.decoding.diffbaroalt.DiffBaroAlt;
@@ -32,17 +35,21 @@ import de.serosystems.lib1090.msgs.modes.ExtendedSquitter;
 import de.serosystems.lib1090.msgs.modes.TypeCodedExtendedSquitter;
 import de.serosystems.lib1090.msgs.squitter.PositionMsg;
 import de.serosystems.lib1090.msgs.squitter.SurfaceOperationalModeCodeV2V3;
+import de.serosystems.lib1090.msgs.squitter.VelocityOverGroundMsg;
 import de.serosystems.lib1090.msgs.tisb.FineAirbornePositionMsg;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 public class StatefulModeSDecoderTest {
 
-    private StatefulModeSDecoder decoder;
+    private StatefulModeSDecoder<HeuristicPositionDecoder.Result> decoder;
 
     @BeforeEach
     public void setUp() {
@@ -237,9 +244,9 @@ public class StatefulModeSDecoderTest {
     @Test
     public void silentTarget_keepsItsStateIfDisabledOrBackInTime() throws UnspecifiedFormatError, BadFormatException {
         Instant t0 = Instant.ofEpochSecond(1_600_000_000L);
-        StatefulModeSDecoder keeping = StatefulModeSDecoder.builder().checkParity(false).resetSilentTargets(false)
+        StatefulModeSDecoder<?> keeping = StatefulModeSDecoder.builder().checkParity(false).resetSilentTargets(false)
                 .build();
-        for (StatefulModeSDecoder d : new StatefulModeSDecoder[]{keeping, decoder}) {
+        for (StatefulModeSDecoder<?> d : new StatefulModeSDecoder<?>[]{keeping, decoder}) {
             d.decode(opStatus(DF17, 2, false), t0);
             ModeSDownlinkMsg reply = d.decode(velocity(DF17, 10), t0.plusSeconds(1));
             Instant next = d == keeping ? t0.plusSeconds(3000) : t0.minusSeconds(3000);
@@ -280,7 +287,7 @@ public class StatefulModeSDecoderTest {
 
     @Test
     public void typeCodeZero_isNotDecodedIfDisabled() throws UnspecifiedFormatError, BadFormatException {
-        StatefulModeSDecoder disabled = StatefulModeSDecoder.builder().checkParity(false).decodeTypeCodeZero(false)
+        StatefulModeSDecoder<?> disabled = StatefulModeSDecoder.builder().checkParity(false).decodeTypeCodeZero(false)
                 .build();
         assertEquals(TypeCodedExtendedSquitter.class, disabled.decode(typeCodeZero(0xC38), Instant.EPOCH).getClass());
     }
@@ -351,10 +358,10 @@ public class StatefulModeSDecoderTest {
         final Instant t1 = t0.plusSeconds(1);
 
         assertNull(extractPosition(even, t0));
-        Position both = extractPosition(odd, t1);
+        HeuristicPositionDecoder.Result both = extractPosition(odd, t1);
         assertNotNull(both);
-        assertEquals(52.2658, both.getLatitude(), 1e-4);
-        assertEquals(3.9389, both.getLongitude(), 1e-4);
+        assertEquals(52.2658, both.getPosition().getLatitude(), 1e-4);
+        assertEquals(3.9389, both.getPosition().getLongitude(), 1e-4);
 
         decoder = newDecoder();
         assertNull(extractPosition(even, t0));
@@ -373,19 +380,19 @@ public class StatefulModeSDecoderTest {
         final Instant t0 = Instant.ofEpochSecond(1_600_000_000L);
 
         assertNull(extractPosition(even, t0));
-        Position global = extractPosition(odd, t0.plusSeconds(1));
-        assertEquals(52.2658, global.getLatitude(), 1e-4);
-        assertNull(global.getAltitude());
+        HeuristicPositionDecoder.Result global = extractPosition(odd, t0.plusSeconds(1));
+        assertEquals(52.2658, global.getPosition().getLatitude(), 1e-4);
+        assertNull(global.getPosition().getAltitude());
 
         // 30 s later the even frame is too old to pair with, so the next odd frame is decoded locally
-        Position local = extractPosition(odd, t0.plusSeconds(30));
-        assertEquals(52.2658, local.getLatitude(), 1e-4);
-        assertNull(local.getAltitude());
+        HeuristicPositionDecoder.Result local = extractPosition(odd, t0.plusSeconds(30));
+        assertEquals(52.2658, local.getPosition().getLatitude(), 1e-4);
+        assertNull(local.getPosition().getAltitude());
 
         // the same frame with its altitude
-        Position withAltitude = extractPosition("8D40621D58C386435CC412692AD6", t0.plusSeconds(31));
-        assertEquals(38000., withAltitude.getAltitude());
-        assertEquals(Position.AltitudeType.BAROMETRIC_ALTITUDE, withAltitude.getAltitudeType());
+        HeuristicPositionDecoder.Result withAltitude = extractPosition("8D40621D58C386435CC412692AD6", t0.plusSeconds(31));
+        assertEquals(38000., withAltitude.getPosition().getAltitude());
+        assertEquals(Position.AltitudeType.BAROMETRIC_ALTITUDE, withAltitude.getPosition().getAltitudeType());
     }
 
     /**
@@ -455,7 +462,7 @@ public class StatefulModeSDecoderTest {
      */
     @Test
     public void corruptedExtendedSquitter_isRejected() throws UnspecifiedFormatError, BadFormatException {
-        StatefulModeSDecoder checking = new StatefulModeSDecoder();
+        StatefulModeSDecoder<?> checking = StatefulModeSDecoder.create();
         QualifiedAddress address = checking.decode("8DABCDEFF8000000004930CF8AD4", Instant.EPOCH).getAddress();
         assertEquals(2, checking.getAdsbVersion(address));
 
@@ -470,7 +477,7 @@ public class StatefulModeSDecoderTest {
     @Test
     public void corruptedExtendedSquitter_isDecodedWithoutParityCheck()
             throws UnspecifiedFormatError, BadFormatException {
-        StatefulModeSDecoder unchecked = StatefulModeSDecoder.builder().checkParity(false).build();
+        StatefulModeSDecoder<?> unchecked = StatefulModeSDecoder.builder().checkParity(false).build();
         QualifiedAddress address = unchecked.decode("8DABCDEFF8000000004930CF8AD4", Instant.EPOCH).getAddress();
         unchecked.decode("8DABCDEFF8000000000930CF8AD4", Instant.EPOCH);
         assertEquals(0, unchecked.getAdsbVersion(address));
@@ -481,7 +488,7 @@ public class StatefulModeSDecoderTest {
      */
     @Test
     public void parityCheck_respectsCRCRemoved() throws UnspecifiedFormatError, BadFormatException {
-        StatefulModeSDecoder checking = new StatefulModeSDecoder();
+        StatefulModeSDecoder<?> checking = StatefulModeSDecoder.create();
         assertInstanceOf(AirborneOperationalStatusV2Msg.class,
                 checking.decode("8DABCDEFF8000000004930000000", true, Instant.EPOCH));
         assertThrows(BadFormatException.class,
@@ -575,7 +582,7 @@ public class StatefulModeSDecoderTest {
         assertInstanceOf(FineAirbornePositionMsg.class, compatible);
         assertEquals(QualifiedAddress.Type.MODEA_TRACK, compatible.getAddress().getType());
 
-        StatefulModeSDecoder strict = StatefulModeSDecoder.builder()
+        StatefulModeSDecoder<?> strict = StatefulModeSDecoder.builder()
                 .tisbV2CompatibilityMode(false)
                 .checkParity(false) // the synthetic messages carry no valid parity
                 .build();
@@ -650,7 +657,7 @@ public class StatefulModeSDecoderTest {
         for (VersionCase c : VERSION_CASES) {
             for (boolean option : new boolean[]{false, true}) {
                 for (Integer version : versions) {
-                    StatefulModeSDecoder d = StatefulModeSDecoder.builder()
+                    StatefulModeSDecoder<?> d = StatefulModeSDecoder.builder()
                             .decodeBeforeVersionKnown(option)
                             .checkParity(false)
                             .build();
@@ -673,7 +680,7 @@ public class StatefulModeSDecoderTest {
      */
     @Test
     public void tcasRAWithUnassignedBearing_decodes() throws UnspecifiedFormatError, BadFormatException {
-        StatefulModeSDecoder d = StatefulModeSDecoder.builder().build(); // the frames carry valid parity
+        StatefulModeSDecoder<?> d = StatefulModeSDecoder.builder().build(); // the frames carry valid parity
         d.decode("8D4840D6F800020049490034BAFF", Instant.EPOCH); // version 2 operational status
 
         ModeSDownlinkMsg msg = d.decode("8D4840D6E28000094282BDD2CD09", Instant.EPOCH);
@@ -684,7 +691,53 @@ public class StatefulModeSDecoderTest {
         assertNull(((TCASResolutionAdvisoryReport) ra).getThreatIdentityData().getBearing());
     }
 
-    private Position extractPosition(String raw, Instant timestamp) throws UnspecifiedFormatError, BadFormatException {
+    /**
+     * A target's position decoder learns the ground speed of each of its velocity messages.
+     */
+    @Test
+    public void velocityMessage_tellsThePositionDecoderTheGroundSpeed()
+            throws UnspecifiedFormatError, BadFormatException {
+        final List<Double> groundSpeeds = new ArrayList<>();
+        StatefulModeSDecoder<Position> recording = StatefulModeSDecoder.builder()
+                .checkParity(false)
+                .positionDecoderSupplier(address -> new PositionDecoder<Position>() {
+                    @Override
+                    public Position decodePosition(CPREncodedPosition cpr, Position receiver) {
+                        return new Position(3.9389, 52.2658, null);
+                    }
+
+                    @Override
+                    public void updateGroundSpeed(Double knots, Instant timestamp) {
+                        assertEquals(Instant.EPOCH, timestamp);
+                        groundSpeeds.add(knots);
+                    }
+                })
+                .build();
+
+        ModeSDownlinkMsg velocity = recording.decode("8d3461cf9908388930080f948ea1", Instant.EPOCH);
+        assertInstanceOf(VelocityOverGroundMsg.class, velocity);
+        Double groundSpeed = ((VelocityOverGroundMsg) velocity).getGroundSpeed();
+        assertNotNull(groundSpeed);
+        assertEquals(Collections.singletonList(groundSpeed), groundSpeeds);
+
+        // an identification message says nothing about it
+        recording.decode("8D406B902015A678D4D220AA4BDA", Instant.EPOCH);
+        assertEquals(1, groundSpeeds.size());
+
+        // and the decoder's own type is what a position comes out as, with the altitude of the message
+        ModeSDownlinkMsg position = recording.decode("8D40621D58C382D690C8AC2863A7", Instant.EPOCH);
+        Position decoded = recording.extractPosition(position.getAddress(), (PositionMsg) position, null);
+        assertEquals(new Position(3.9389, 52.2658, 38000., Position.AltitudeType.BAROMETRIC_ALTITUDE), decoded);
+
+        // the same message with an altitude field of all zeros: no altitude available
+        ModeSDownlinkMsg noAltitude = recording.decode("8D40621D580002D690C8AC2863A7", Instant.EPOCH);
+        assertFalse(((PositionMsg) noAltitude).hasValidAltitude());
+        decoded = recording.extractPosition(noAltitude.getAddress(), (PositionMsg) noAltitude, null);
+        assertEquals(new Position(3.9389, 52.2658, null), decoded);
+    }
+
+    private HeuristicPositionDecoder.Result extractPosition(String raw, Instant timestamp)
+            throws UnspecifiedFormatError, BadFormatException {
         ModeSDownlinkMsg msg = decoder.decode(raw, timestamp);
         return decoder.extractPosition(msg.getAddress(), (PositionMsg) msg, null);
     }
@@ -692,7 +745,7 @@ public class StatefulModeSDecoderTest {
     /**
      * The synthetic messages of these tests carry no valid parity, so the parity check is disabled.
      */
-    private static StatefulModeSDecoder newDecoder() {
+    private static StatefulModeSDecoder<HeuristicPositionDecoder.Result> newDecoder() {
         return StatefulModeSDecoder.builder().checkParity(false).build();
     }
 

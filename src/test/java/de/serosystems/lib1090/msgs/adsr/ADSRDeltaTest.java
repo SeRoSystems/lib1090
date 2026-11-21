@@ -208,7 +208,7 @@ class ADSRDeltaTest {
     /**
      * The synthetic messages of these tests carry no valid parity, so the parity check is disabled.
      */
-    private static StatefulModeSDecoder newDecoder() {
+    private static StatefulModeSDecoder<?> newDecoder() {
         return StatefulModeSDecoder.builder().checkParity(false).build();
     }
 }

@@ -90,12 +90,12 @@ class NICSupplementDStateTest {
         return frame(me);
     }
 
-    private static AirbornePositionV3Msg positionAfter(StatefulModeSDecoder decoder) throws Exception {
+    private static AirbornePositionV3Msg positionAfter(StatefulModeSDecoder<?> decoder) throws Exception {
         return (AirbornePositionV3Msg) decoder.decode(position(), T);
     }
 
-    private static StatefulModeSDecoder decoderAtVersion3() throws Exception {
-        StatefulModeSDecoder decoder = newDecoder();
+    private static StatefulModeSDecoder<?> decoderAtVersion3() throws Exception {
+        StatefulModeSDecoder<?> decoder = newDecoder();
         decoder.decode(operationalStatus(), T);
         return decoder;
     }
@@ -111,7 +111,7 @@ class NICSupplementDStateTest {
                 ContainmentRadius.BELOW_25, ContainmentRadius.BELOW_7_5};
 
         for (int supplement = 0; supplement <= 3; supplement++) {
-            StatefulModeSDecoder decoder = decoderAtVersion3();
+            StatefulModeSDecoder<?> decoder = decoderAtVersion3();
             decoder.decode(velocityWithSupplementD(supplement), T);
 
             AirbornePositionV3Msg position = positionAfter(decoder);
@@ -138,7 +138,7 @@ class NICSupplementDStateTest {
      */
     @Test
     void testAVelocityMessageWithoutTheSupplementLeavesItAlone() throws Exception {
-        StatefulModeSDecoder decoder = decoderAtVersion3();
+        StatefulModeSDecoder<?> decoder = decoderAtVersion3();
         decoder.decode(velocityWithSupplementD(3), T);
         decoder.decode(velocityWithoutSupplementD(), T);
 
@@ -148,7 +148,7 @@ class NICSupplementDStateTest {
     /**
      * The synthetic messages of these tests carry no valid parity, so the parity check is disabled.
      */
-    private static StatefulModeSDecoder newDecoder() {
+    private static StatefulModeSDecoder<?> newDecoder() {
         return StatefulModeSDecoder.builder().checkParity(false).build();
     }
 }

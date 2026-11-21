@@ -45,7 +45,7 @@ class MilitaryExtendedSquitterTest {
     @Test
     void testEveryApplicationFieldDecodes() throws Exception {
         for (int af = 0; af <= 7; af++) {
-            ModeSDownlinkMsg msg = new StatefulModeSDecoder().decode(df19(af), Instant.EPOCH);
+            ModeSDownlinkMsg msg = StatefulModeSDecoder.create().decode(df19(af), Instant.EPOCH);
 
             assertInstanceOf(MilitaryExtendedSquitter.class, msg, "AF=" + af);
             assertEquals(af, ((MilitaryExtendedSquitter) msg).getApplicationField(), "AF=" + af);

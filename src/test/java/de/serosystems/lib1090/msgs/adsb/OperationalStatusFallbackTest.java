@@ -45,7 +45,7 @@ class OperationalStatusFallbackTest {
 
     @Test
     void decoderKeepsTheMessageWhenTheCapabilityClassSelectorIsUnknown() throws Exception {
-        StatefulModeSDecoder decoder = newDecoder();
+        StatefulModeSDecoder<?> decoder = newDecoder();
         Object msg = decoder.decode(Tools.hexStringToByteArray(UNKNOWN_CC), T);
 
         // before the refactor this threw BadFormatException and the message was lost entirely
@@ -68,7 +68,7 @@ class OperationalStatusFallbackTest {
 
     @Test
     void rawFieldStaysAvailableWhicheverLayoutApplies() throws Exception {
-        StatefulModeSDecoder decoder = newDecoder();
+        StatefulModeSDecoder<?> decoder = newDecoder();
         AirborneOperationalStatusV2Msg opstat = (AirborneOperationalStatusV2Msg)
                 decoder.decode(Tools.hexStringToByteArray(UNKNOWN_CC), T);
         assertEquals(0x8000, opstat.getCapabilityClassCodeEncoded());
@@ -79,7 +79,7 @@ class OperationalStatusFallbackTest {
     /**
      * The synthetic messages of these tests carry no valid parity, so the parity check is disabled.
      */
-    private static StatefulModeSDecoder newDecoder() {
+    private static StatefulModeSDecoder<?> newDecoder() {
         return StatefulModeSDecoder.builder().checkParity(false).build();
     }
 }

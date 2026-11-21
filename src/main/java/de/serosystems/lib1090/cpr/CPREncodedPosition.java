@@ -250,7 +250,7 @@ public final class CPREncodedPosition implements Serializable {
      *
      * @param other     position message of the other format (even/odd). Note that the time between those message must not exceed {@link #maxGap(CPREncodedPosition)}
      * @param reference reference (e.g. receiver's) position to determine the correct surface position; use arbitrary (or null) for airborne (will be ignored)
-     * @return globally unambiguously decoded position, without altitude, or null if the two encoded positions cannot be combined or if the position is otherwise unavailable or invalid
+     * @return globally unambiguously decoded position or null if the two encoded positions cannot be combined or if the position is otherwise unavailable or invalid
      * @see #decodeGlobal(CPREncodedPosition, Position, boolean) with {@code timeCheck=true}
      */
     public Position decodeGlobal(CPREncodedPosition other, Position reference) {
@@ -286,13 +286,14 @@ public final class CPREncodedPosition implements Serializable {
 
     /**
      * Global decoding as {@link #decodeGlobal(CPREncodedPosition, Position, boolean)}, of both messages of the pair:
-     * the zone indices and latitudes it computes are those of both.
+     * the zone indices and latitudes it computes are those of both. For position decoders, which can compare the
+     * two without a second global decode.
      *
-     * @return the position of this message and of the other one, without altitude, or null as for
+     * @return the position of this message and of the other one, in this order and without altitude, or null as for
      * {@link #decodeGlobal(CPREncodedPosition, Position, boolean)}
      * @throws IllegalArgumentException as {@link #decodeGlobal(CPREncodedPosition, Position, boolean)}
      */
-    private Position[] decodeGlobalPair(CPREncodedPosition other, Position reference, boolean timeCheck) {
+    Position[] decodeGlobalPair(CPREncodedPosition other, Position reference, boolean timeCheck) {
         /* early sanity checks */
         Objects.requireNonNull(other, "other must not be null");
         if (other.nBits != nBits) throw new IllegalArgumentException("Number of bits must match");
@@ -447,53 +448,6 @@ public final class CPREncodedPosition implements Serializable {
      */
     private double reconstructGlobal(double angle, int zones, int zone, int coordinate) {
         return angle / zones * (Util.mod(zone, zones) + coordinate / scale);
-    }
-
-    /**
-     * This method decodes this position using the global or local CPR decoding. If possible, runs a couple of
-     * reasonableness tests.
-     * Those tests are the library's own set of tests. They are inspired by ED-102B §A.1.7.10.2 but deviate from the
-     * rules given there.
-     * The function also doesn't help on target acquisition based on ED-102B §2.2.10.3.
-     *
-     * @param other     the other CPR encoded position in complementary format (even/odd). Also surface positions can
-     *                  only be combined with other surface positions. Use null for local decoding only.
-     * @param reference reference point for plausibility, surface and local decoding. Must be within 175 NM of the
-     *                  true airborne position or within 42 NM for surface. Use null for global decoding only; a
-     *                  surface position cannot be decoded without a reference, so null yields null for it.
-     * @return the decoded position or null if could not be decoded: also if it can only be decoded locally, with a
-     * latitude beyond the poles
-     */
-    public Position decodePosition(CPREncodedPosition other, Position reference) {
-        // apply global decoding; a surface position is ambiguous by a 90° quadrant without a reference
-        Position[] pair = other == null || (isSurface && reference == null) ? null :
-                decodeGlobalPair(other, reference, true);
-        Position globalPos = pair == null ? null : pair[0];
-
-        // apply local decoding; there is none either if its latitude would be beyond the poles
-        Position localPos = reference != null ? decodeLocal(reference) : null;
-
-        //////// Reasonableness Test //////////
-        // see ED-102B §A.1.7.10.2
-
-        boolean reasonable = true; // be positive :-)
-        double mu = 5.0; // 5 meters is a random small distance
-
-        // check distance between global and local position if possible -> should be almost equal; a reference
-        // against which the position has no local decode is far from the global one
-        if (globalPos != null && reference != null && (localPos == null || globalPos.haversine(localPos) > mu))
-            reasonable = false;
-
-        // check that the even and odd position belong together: within 3 NM (= 555.6 m/s * 10 seconds)
-        if (pair != null && !isSurface && pair[1].haversine(globalPos) > 5556)
-            reasonable = false;
-
-        // prefer global over local position
-        Position ret = globalPos != null ? globalPos : localPos;
-
-        if (ret != null) ret.setReasonable(reasonable);
-
-        return ret;
     }
 
     @Override

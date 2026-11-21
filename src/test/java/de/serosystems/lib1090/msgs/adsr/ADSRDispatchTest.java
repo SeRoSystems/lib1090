@@ -70,7 +70,7 @@ class ADSRDispatchTest {
      */
     private static ModeSDownlinkMsg decodeAtVersion(int version, int opStatusSubtype, byte[] raw)
             throws Exception {
-        StatefulModeSDecoder decoder = newDecoder();
+        StatefulModeSDecoder<?> decoder = newDecoder();
         decoder.decode(opStatus(opStatusSubtype, version), T);
         return decoder.decode(raw, T);
     }
@@ -86,7 +86,7 @@ class ADSRDispatchTest {
 
     @Test
     void operationalStatus() throws Exception {
-        StatefulModeSDecoder d = newDecoder();
+        StatefulModeSDecoder<?> d = newDecoder();
         assertEquals(AirborneOperationalStatusV1Msg.class, d.decode(opStatus(0, 1), T).getClass());
         assertEquals(AirborneOperationalStatusV2Msg.class, d.decode(opStatus(0, 2), T).getClass());
         assertEquals(AirborneOperationalStatusV3Msg.class, d.decode(opStatus(0, 3), T).getClass());
@@ -100,7 +100,7 @@ class ADSRDispatchTest {
      */
     @Test
     void versionZeroIsNotDecoded() throws Exception {
-        StatefulModeSDecoder d = newDecoder();
+        StatefulModeSDecoder<?> d = newDecoder();
         assertEquals(TypeCodedExtendedSquitter.class, d.decode(opStatus(0, 0), T).getClass());
         // and with no version established, neither is anything that follows
         assertEquals(TypeCodedExtendedSquitter.class, d.decode(message(11, 0), T).getClass());
@@ -111,7 +111,7 @@ class ADSRDispatchTest {
      */
     @Test
     void unknownVersionsDecodeAsVersion3() throws Exception {
-        StatefulModeSDecoder d = newDecoder();
+        StatefulModeSDecoder<?> d = newDecoder();
         assertEquals(AirborneOperationalStatusV3Msg.class, d.decode(opStatus(0, 7), T).getClass());
     }
 
@@ -173,7 +173,7 @@ class ADSRDispatchTest {
      */
     @Test
     void airspeedHeadingOfVersion3LeavesDiffBaroAltAlone() throws Exception {
-        StatefulModeSDecoder d = new StatefulModeSDecoder();
+        StatefulModeSDecoder<?> d = StatefulModeSDecoder.create();
         d.decode("96123456F80000000060005505AA", T); // ADS-R operational status, version 3
         ModeSDownlinkMsg msg = d.decode("961234569B052C9F401400281C9D", T);
         assertEquals(TypeCodedExtendedSquitter.class, msg.getClass());
@@ -221,7 +221,7 @@ class ADSRDispatchTest {
      */
     @Test
     void addressTypeResolvesIndependentlyOfWhetherTheMessageIsDefined() throws Exception {
-        StatefulModeSDecoder d = newDecoder();
+        StatefulModeSDecoder<?> d = newDecoder();
         d.decode(opStatus(0, 3), T);
 
         // version 3 discards identification at format type code 1, yet the address is still qualified
@@ -252,7 +252,7 @@ class ADSRDispatchTest {
     /**
      * The synthetic messages of these tests carry no valid parity, so the parity check is disabled.
      */
-    private static StatefulModeSDecoder newDecoder() {
+    private static StatefulModeSDecoder<?> newDecoder() {
         return StatefulModeSDecoder.builder().checkParity(false).build();
     }
 }
