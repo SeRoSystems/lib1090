@@ -276,6 +276,10 @@ and CPR decoding made since v4.1.3.
   ED-102B for the Report Assembly Function, as alternatives to the library's own. Their
   `ReportAssemblyPositionDecoder.Result` tells what became of a position. Duplicate address processing is not part
   of them. Select them with `PositionDecoderSupplier.ed102aPositionDecoder(...)` resp. `ed102bPositionDecoder(...)`
+- Added `HybridPositionDecoder`, which decodes each position with two position decoders, each with its own state,
+  and returns both results as a `HybridPositionDecoder.Result`, without reconciling them.
+  `PositionDecoderSupplier.hybridPositionDecoder()` combines the library's own rules and those of ED-102B,
+  `hybridPositionDecoder(first, second)` any two
 - `PositionDecoder.updateGroundSpeed(...)`, which does nothing by default, tells a position decoder the ground
   speed of each airborne velocity message of its target; `StatefulModeSDecoder` calls it
 - Added `SurfaceSystemStatusMsg.getSurfaceSystemStatusEncoded()`, the 48-bit, manufacturer-defined content of the

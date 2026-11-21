@@ -88,6 +88,10 @@ These position decoders come with the library:
   surface position against the receiver's position. Both decoders follow one target per address, without duplicate
   address processing. Their result, a `ReportAssemblyPositionDecoder.Result`, tells what became of a position:
   acquired, ambiguous, validated, rejected or out of range.
+* `HybridPositionDecoder`, which runs two decoders side by side, each with its own state, and returns both results
+  without reconciling them. `PositionDecoderSupplier.hybridPositionDecoder()` combines the library's own rules and
+  those of ED-102B, e.g. to keep what both say about a position; `hybridPositionDecoder(first, second)` combines any
+  two.
 
 ```java
 StatefulModeSDecoder<ReportAssemblyPositionDecoder.Result> decoder = StatefulModeSDecoder.builder()
