@@ -41,6 +41,23 @@ public interface PositionDecoderSupplier<P extends PositionResult>
     }
 
     /**
+     * @return a supplier of decoders with the rules of ED-102A, for a receiver with a maximum operating range of
+     * 300 NM, see {@link ED102APositionDecoder}
+     */
+    static PositionDecoderSupplier<ReportAssemblyPositionDecoder.Result> ed102aPositionDecoder() {
+        return ed102aPositionDecoder(ReportAssemblyPositionDecoder.DEFAULT_MAX_RANGE);
+    }
+
+    /**
+     * @param maxRange maximum operating range of the receiver [m]
+     * @return a supplier of decoders with the rules of ED-102A, see {@link ED102APositionDecoder}
+     */
+    static PositionDecoderSupplier<ReportAssemblyPositionDecoder.Result> ed102aPositionDecoder(
+            final double maxRange) {
+        return address -> new ED102APositionDecoder(maxRange);
+    }
+
+    /**
      * @return a supplier of decoders with the rules of ED-102B, for a receiver on the ground with a maximum
      * operating range of 300 NM, see {@link ED102BPositionDecoder}
      */
