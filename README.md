@@ -82,10 +82,12 @@ These position decoders come with the library:
 
 * `HeuristicPositionDecoder`, the default, with the library's own rules: it gives a position as early as possible and
   flags it with the checks it failed, among them a speed test.
-* `ED102BPositionDecoder`, with the rules of ED-102B §2.2.10 for acquiring a target, validating its first position
-  and testing each further one. It follows one target per address, without duplicate address processing. Its result,
-  a `ReportAssemblyPositionDecoder.Result`, tells what became of a position: acquired, ambiguous, validated, rejected
-  or out of range.
+* `ED102APositionDecoder` and `ED102BPositionDecoder`, with the rules of ED-102A resp. ED-102B §2.2.10 for acquiring
+  a target, validating its first position and testing each further one. The two standards differ in how a target is
+  acquired: ED-102B takes its ground speed into account, and, for a receiver on the ground, decodes the first
+  surface position against the receiver's position. Both decoders follow one target per address, without duplicate
+  address processing. Their result, a `ReportAssemblyPositionDecoder.Result`, tells what became of a position:
+  acquired, ambiguous, validated, rejected or out of range.
 
 ```java
 StatefulModeSDecoder<ReportAssemblyPositionDecoder.Result> decoder = StatefulModeSDecoder.builder()

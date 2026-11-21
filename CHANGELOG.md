@@ -272,9 +272,10 @@ and CPR decoding made since v4.1.3.
 - Added `BitReader` utility for bit-range and boolean extraction from byte arrays, replacing ad-hoc bit-fiddling
 - Added `StatefulModeSDecoder.builder()`, exposing `decodeDf19Adsb`, `tisbV2CompatibilityMode`, and a configurable
   position decoder supplier
-- Added `ED102BPositionDecoder`, a position decoder with the rules of ED-102B for the Report Assembly Function, as
-  an alternative to the library's own. Its `ReportAssemblyPositionDecoder.Result` tells what became of a position.
-  Duplicate address processing is not part of it. Select it with `PositionDecoderSupplier.ed102bPositionDecoder(...)`
+- Added `ED102APositionDecoder` and `ED102BPositionDecoder`, position decoders with the rules of ED-102A resp.
+  ED-102B for the Report Assembly Function, as alternatives to the library's own. Their
+  `ReportAssemblyPositionDecoder.Result` tells what became of a position. Duplicate address processing is not part
+  of them. Select them with `PositionDecoderSupplier.ed102aPositionDecoder(...)` resp. `ed102bPositionDecoder(...)`
 - `PositionDecoder.updateGroundSpeed(...)`, which does nothing by default, tells a position decoder the ground
   speed of each airborne velocity message of its target; `StatefulModeSDecoder` calls it
 - Added `SurfaceSystemStatusMsg.getSurfaceSystemStatusEncoded()`, the 48-bit, manufacturer-defined content of the
