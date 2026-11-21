@@ -21,6 +21,8 @@ package de.serosystems.lib1090;
 import de.serosystems.lib1090.cpr.CPREncodedPosition;
 import de.serosystems.lib1090.cpr.HeuristicPositionDecoder;
 import de.serosystems.lib1090.cpr.PositionDecoder;
+import de.serosystems.lib1090.cpr.PositionDecoderSupplier;
+import de.serosystems.lib1090.cpr.ReportAssemblyPositionDecoder;
 import de.serosystems.lib1090.decoding.Bound;
 import de.serosystems.lib1090.decoding.Interval;
 import de.serosystems.lib1090.decoding.diffbaroalt.DiffBaroAlt;
@@ -689,6 +691,30 @@ public class StatefulModeSDecoderTest {
         ResolutionAdvisory ra = ((ACASResolutionAdvisoryMsg) msg).getResolutionAdvisory();
         assertInstanceOf(TCASResolutionAdvisoryReport.class, ra);
         assertNull(((TCASResolutionAdvisoryReport) ra).getThreatIdentityData().getBearing());
+    }
+
+    /**
+     * The position decoder defines what a decoded position is: with the rules of ED-102B, a position and what
+     * became of it.
+     */
+    @Test
+    public void positionDecoderSupplier_definesTheDecodedPosition() throws UnspecifiedFormatError, BadFormatException {
+        StatefulModeSDecoder<ReportAssemblyPositionDecoder.Result> ed102b = StatefulModeSDecoder.builder()
+                .positionDecoderSupplier(PositionDecoderSupplier.ed102bPositionDecoder())
+                .build();
+        final Instant t0 = Instant.ofEpochSecond(1_600_000_000L);
+
+        // the well-known pair for 40621D
+        ModeSDownlinkMsg even = ed102b.decode("8D40621D58C382D690C8AC2863A7", t0);
+        assertNull(ed102b.extractPosition(even.getAddress(), (PositionMsg) even, null));
+        ModeSDownlinkMsg odd = ed102b.decode("8D40621D58C386435CC412692AD6", t0.plusSeconds(1));
+        ReportAssemblyPositionDecoder.Result result = ed102b.extractPosition(odd.getAddress(), (PositionMsg) odd, null);
+        assertEquals(ReportAssemblyPositionDecoder.Status.ACQUIRED, result.getStatus());
+        assertEquals(52.2658, result.getPosition().getLatitude(), 1e-4);
+        assertEquals(3.9389, result.getPosition().getLongitude(), 1e-4);
+        // the altitude is that of the message
+        assertEquals(38000., result.getPosition().getAltitude());
+        assertEquals(Position.AltitudeType.BAROMETRIC_ALTITUDE, result.getPosition().getAltitudeType());
     }
 
     /**

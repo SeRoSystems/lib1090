@@ -78,6 +78,21 @@ The type parameter is what the position decoder returns from `extractPosition(..
 `HeuristicPositionDecoder.Result`, the position with the reasonableness checks it failed. It is a `PositionResult`,
 so that `extractPosition(...)` can add the altitude of the message to the position decoded from it.
 
+These position decoders come with the library:
+
+* `HeuristicPositionDecoder`, the default, with the library's own rules: it gives a position as early as possible and
+  flags it with the checks it failed, among them a speed test.
+* `ED102BPositionDecoder`, with the rules of ED-102B §2.2.10 for acquiring a target, validating its first position
+  and testing each further one. It follows one target per address, without duplicate address processing. Its result,
+  a `ReportAssemblyPositionDecoder.Result`, tells what became of a position: acquired, ambiguous, validated, rejected
+  or out of range.
+
+```java
+StatefulModeSDecoder<ReportAssemblyPositionDecoder.Result> decoder = StatefulModeSDecoder.builder()
+        .positionDecoderSupplier(PositionDecoderSupplier.ed102bPositionDecoder())
+        .build();
+```
+
 | Option                     | Default                   | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 |----------------------------|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `checkParity`              | `true`                    | Checks the parity of every extended squitter (DF=17, DF=18, and DF=19 if decoded as ADS-B) and throws a `BadFormatException` if it does not match, before the message can change the target's state. Disable it only if the input has already been checked, e.g. by the receiver: otherwise a corrupted message can change a target's ADS-B version, NIC supplements and CPR frames.                                                                                                                |
