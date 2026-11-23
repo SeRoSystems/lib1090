@@ -72,8 +72,9 @@ public class StatefulPositionDecoder implements PositionDecoder {
      * @param receiver position of the receiver for surface decoding and to check if received position was more than 700km away;
      *                 null disables checks and surface decoding
      * @return WGS84 coordinates with latitude and longitude in dec degrees, and altitude in feet. altitude might be null
-     * if unavailable. On error, the returned position is null. Check the .isReasonable() flag before using
-     * the position. A position that fails a reasonableness test is not used as the reference for the next local
+     * if unavailable. On error, the returned position is null; it is null as well if the position can only be
+     * decoded locally, with a latitude beyond the poles, and the decoder keeps its reference then. Check the
+     * .isReasonable() flag before using the position. A position that fails a reasonableness test is not used as the reference for the next local
      * decode, so that the next position requires a global decode, or, on the surface, the receiver as reference.
      */
     @Override
