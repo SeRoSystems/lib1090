@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class LocalPositionDecodingTest {
@@ -59,6 +60,25 @@ public class LocalPositionDecodingTest {
         assertEquals(-179.98, local.getLongitude(), 1e-4);
         assertEquals(10., local.getLatitude(), 1e-4);
         assertTrue(cpr.decodePosition(null, REFERENCE).isReasonable());
+    }
+
+    /**
+     * Against a reference within half a latitude zone of a pole, a local decode can come out with a latitude beyond
+     * it: an even position encoded for 84.06N would be at 90.06N against 89.99N. There is no position then, as for
+     * the global decode.
+     */
+    @Test
+    public void beyondThePole_isNull() {
+        CPREncodedPosition cpr = CPREncodedPosition.ofAirborne(17, false, 1311, 0, Instant.EPOCH);
+
+        assertNull(cpr.decodeLocal(new Position(0., 89.99, 0.)));
+        assertEquals(84.06, cpr.decodeLocal(new Position(0., 86., 0.)).getLatitude(), 1e-4);
+        // the same at the south pole, for a position encoded for 84.06S
+        assertNull(CPREncodedPosition.ofAirborne(17, false, (1 << 17) - 1311, 0, Instant.EPOCH)
+                .decodeLocal(new Position(0., -89.99, 0.)));
+        // the pole itself is a position
+        assertEquals(90., CPREncodedPosition.ofAirborne(17, false, 0, 0, Instant.EPOCH)
+                .decodeLocal(new Position(0., 89.99, 0.)).getLatitude(), 1e-9);
     }
 
 }

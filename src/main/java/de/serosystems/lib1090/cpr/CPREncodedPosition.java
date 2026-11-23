@@ -389,10 +389,11 @@ public final class CPREncodedPosition implements Serializable {
      * This reference position may be a previously decoded position that has been confirmed by global decoding, see
      * {@link #decodeGlobal(CPREncodedPosition, Position)}.
      * <br>
-     * Note that the returned position can still be invalid, e.g. it is possible to construct latitudes that are not within [-90,90]°.
+     * Against a reference within half a latitude zone of a pole, the decode can come out with a latitude that is not
+     * within [-90,90]°. There is no position then, as for the global decoding.
      *
      * @param reference reference position
-     * @return decoded position, without altitude
+     * @return decoded position, without altitude; null if the reference is null or the decoded latitude is invalid
      */
     public Position decodeLocal(Position reference) {
         if (reference == null)
@@ -403,6 +404,11 @@ public final class CPREncodedPosition implements Serializable {
 
         // decode position latitude
         final L0Latitude RlatL = L0Latitude.ofLocal(this, reference.getLatitude());
+
+        // additional check against invalid latitudes
+        if (!RlatL.isValid())
+            return null;
+
         final double Rlat = RlatL.toDegrees();
 
         // number of longitude zones
@@ -455,7 +461,8 @@ public final class CPREncodedPosition implements Serializable {
      * @param reference reference point for plausibility, surface and local decoding. Must be within 175 NM of the
      *                  true airborne position or within 42 NM for surface. Use null for global decoding only; a
      *                  surface position cannot be decoded without a reference, so null yields null for it.
-     * @return the decoded position or null if could not be decoded
+     * @return the decoded position or null if could not be decoded: also if it can only be decoded locally, with a
+     * latitude beyond the poles
      */
     public Position decodePosition(CPREncodedPosition other, Position reference) {
         // apply global decoding; a surface position is ambiguous by a 90° quadrant without a reference
@@ -463,7 +470,7 @@ public final class CPREncodedPosition implements Serializable {
                 decodeGlobalPair(other, reference, true);
         Position globalPos = pair == null ? null : pair[0];
 
-        // apply local decoding
+        // apply local decoding; there is none either if its latitude would be beyond the poles
         Position localPos = reference != null ? decodeLocal(reference) : null;
 
         //////// Reasonableness Test //////////
@@ -472,8 +479,9 @@ public final class CPREncodedPosition implements Serializable {
         boolean reasonable = true; // be positive :-)
         double mu = 5.0; // 5 meters is a random small distance
 
-        // check distance between global and local position if possible -> should be almost equal
-        if (globalPos != null && localPos != null && globalPos.haversine(localPos) > mu)
+        // check distance between global and local position if possible -> should be almost equal; a reference
+        // against which the position has no local decode is far from the global one
+        if (globalPos != null && reference != null && (localPos == null || globalPos.haversine(localPos) > mu))
             reasonable = false;
 
         // check that the even and odd position belong together: within 3 NM (= 555.6 m/s * 10 seconds)
@@ -483,13 +491,7 @@ public final class CPREncodedPosition implements Serializable {
         // prefer global over local position
         Position ret = globalPos != null ? globalPos : localPos;
 
-        if (ret != null) {
-            // is it a valid coordinate?
-            if (Math.abs(ret.getLongitude()) > 180.0 || Math.abs(ret.getLatitude()) > 90.0)
-                reasonable = false;
-
-            ret.setReasonable(reasonable);
-        }
+        if (ret != null) ret.setReasonable(reasonable);
 
         return ret;
     }
