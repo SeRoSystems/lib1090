@@ -189,4 +189,49 @@ class StatefulPositionDecoderTest {
         assertTrue(last.isReasonable());
     }
 
+    /**
+     * A target at 89.99N 10E with a reasonable position; its last position is an even one of T0 + 3 s.
+     */
+    private static StatefulPositionDecoder nearThePole(boolean disableSpeedTest) {
+        StatefulPositionDecoder decoder = new StatefulPositionDecoder(disableSpeedTest);
+        assertNull(decoder.decodePosition(encode(89.99, 10, true, T0), null));
+        for (int s = 1; s <= 3; s++)
+            assertNotNull(decoder.decodePosition(encode(89.99, 10, s % 2 == 0, T0.plusSeconds(s)), null));
+        return decoder;
+    }
+
+    /**
+     * A local decode can come out with a latitude beyond the poles: against 89.99N, that of an even position encoded
+     * for 84.06N would be 90.06N. There is no position then, and the decoder keeps its reference: the target's next
+     * position is decoded locally against it.
+     */
+    @Test
+    void aLocalDecodeBeyondThePoleIsNoPosition() {
+        StatefulPositionDecoder decoder = nearThePole(false);
+
+        // too long after the last odd position for a global decode
+        assertNull(decoder.decodePosition(encode(84.06, 10, false, T0.plusSeconds(20)), null));
+
+        Position next = decoder.decodePosition(encode(89.99, 10, false, T0.plusSeconds(21)), null);
+        assertTrue(next.isReasonable());
+        assertEquals(89.99, next.getLatitude(), 1e-3);
+    }
+
+    /**
+     * A globally decoded position that has no local decode against the target's last position, as its latitude would
+     * be beyond the poles, does not match it.
+     */
+    @Test
+    void aGlobalDecodeWithoutLocalDecodeFailsTheMatch() {
+        StatefulPositionDecoder decoder = nearThePole(true);
+
+        // too long after the last even position for a global decode; against 89.99N, its local decode would be at
+        // 90.16N
+        assertNull(decoder.decodePosition(encode(84.06, 10, true, T0.plusSeconds(20)), null));
+
+        Position global = decoder.decodePosition(encode(84.06, 10, false, T0.plusSeconds(21)), null);
+        assertEquals(84.06, global.getLatitude(), 1e-3);
+        assertFalse(global.isReasonable());
+    }
+
 }

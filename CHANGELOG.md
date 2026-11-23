@@ -73,6 +73,11 @@ and CPR decoding made since v4.1.3.
   DF=17 and via ADS-R, for example, now yields two unequal addresses; code that keys its own per-target data on
   `QualifiedAddress` will see them as separate targets, as ED-102B requires for reports
 - CPR local/global decoding now requires a timestamp (previously optional)
+- A local CPR decode that comes out with a latitude beyond the poles gives no position, as a global one:
+  `CPREncodedPosition.decodeLocal(...)` returns `null`. The stateful position decoder used to return such a position
+  as not reasonable. It now returns none and keeps its reference, unless the position was decoded globally as well,
+  which then is not reasonable: it does not match a local decode. The check of the coordinates of a position is
+  gone, since no decode returns a position that fails it
 - The altitude of a position decoded from a message without a valid altitude is `null`; after a global decode, it
   was 0
 - Operational status messages no longer expose Capability Class Code and Operational Mode Code subfields directly.
