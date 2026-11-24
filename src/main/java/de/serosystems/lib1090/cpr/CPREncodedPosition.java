@@ -250,7 +250,7 @@ public final class CPREncodedPosition implements Serializable {
      *
      * @param other     position message of the other format (even/odd). Note that the time between those message must not exceed {@link #maxGap(CPREncodedPosition)}
      * @param reference reference (e.g. receiver's) position to determine the correct surface position; use arbitrary (or null) for airborne (will be ignored)
-     * @return globally unambiguously decoded position or null if the two encoded positions cannot be combined or if the position is otherwise unavailable or invalid
+     * @return globally unambiguously decoded position, without altitude, or null if the two encoded positions cannot be combined or if the position is otherwise unavailable or invalid
      * @see #decodeGlobal(CPREncodedPosition, Position, boolean) with {@code timeCheck=true}
      */
     public Position decodeGlobal(CPREncodedPosition other, Position reference) {
@@ -276,7 +276,7 @@ public final class CPREncodedPosition implements Serializable {
      * @param other     position message of the other format (even/odd)
      * @param reference reference (e.g. receiver's) position to determine the correct surface position; use arbitrary (or null) for airborne (will be ignored)
      * @param timeCheck if true, the timestamps between the two positions will be checked according to {@link #maxGap(CPREncodedPosition)}; see also that function for notes
-     * @return globally unambiguously decoded position or null if the two encoded positions cannot be combined or if the position is otherwise unavailable or invalid
+     * @return globally unambiguously decoded position, without altitude, or null if the two encoded positions cannot be combined or if the position is otherwise unavailable or invalid
      * @throws IllegalArgumentException if any sanity check fails
      */
     public Position decodeGlobal(CPREncodedPosition other, Position reference, boolean timeCheck) {
@@ -288,7 +288,7 @@ public final class CPREncodedPosition implements Serializable {
      * Global decoding as {@link #decodeGlobal(CPREncodedPosition, Position, boolean)}, of both messages of the pair:
      * the zone indices and latitudes it computes are those of both.
      *
-     * @return the position of this message and of the other one, or null as for
+     * @return the position of this message and of the other one, without altitude, or null as for
      * {@link #decodeGlobal(CPREncodedPosition, Position, boolean)}
      * @throws IllegalArgumentException as {@link #decodeGlobal(CPREncodedPosition, Position, boolean)}
      */
@@ -337,9 +337,9 @@ public final class CPREncodedPosition implements Serializable {
         // reconstruct latitude and longitude of both
         return new Position[]{
                 new Position(reconstructGlobalLongitude(angle, nLon, m, reference),
-                        (isOdd ? RlatOdd : RlatEven).toDegrees(), 0.),
+                        (isOdd ? RlatOdd : RlatEven).toDegrees(), null),
                 new Position(other.reconstructGlobalLongitude(angle, nLon, m, reference),
-                        (isOdd ? RlatEven : RlatOdd).toDegrees(), 0.)
+                        (isOdd ? RlatEven : RlatOdd).toDegrees(), null)
         };
     }
 
@@ -392,7 +392,7 @@ public final class CPREncodedPosition implements Serializable {
      * Note that the returned position can still be invalid, e.g. it is possible to construct latitudes that are not within [-90,90]°.
      *
      * @param reference reference position
-     * @return decoded position
+     * @return decoded position, without altitude
      */
     public Position decodeLocal(Position reference) {
         if (reference == null)
@@ -411,7 +411,7 @@ public final class CPREncodedPosition implements Serializable {
         // decode position longitude
         double Rlon = normalize(reconstructLocal(angle, nLon, reference.getLongitude(), xz));
 
-        return new Position(Rlon, Rlat, 0.);
+        return new Position(Rlon, Rlat, null);
     }
 
     /**
