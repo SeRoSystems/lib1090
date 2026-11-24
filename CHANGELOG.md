@@ -73,6 +73,8 @@ and CPR decoding made since v4.1.3.
   DF=17 and via ADS-R, for example, now yields two unequal addresses; code that keys its own per-target data on
   `QualifiedAddress` will see them as separate targets, as ED-102B requires for reports
 - CPR local/global decoding now requires a timestamp (previously optional)
+- The altitude of a position decoded from a message without a valid altitude is `null`; after a global decode, it
+  was 0
 - Operational status messages no longer expose Capability Class Code and Operational Mode Code subfields directly.
   The actual information carried in these fields depend on a selector inside the field. In ADS-B v2 and before, only
   a single selector has been used, so the carried information was always the same and could be embedded into the message

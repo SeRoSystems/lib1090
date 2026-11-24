@@ -362,6 +362,33 @@ public class StatefulModeSDecoderTest {
     }
 
     /**
+     * A CPR encoded position has no altitude: decoded globally or locally, the position comes without one. It gets
+     * that of its message, and none if the message has no valid altitude.
+     */
+    @Test
+    public void positionWithoutValidAltitude_hasNoAltitude() throws UnspecifiedFormatError, BadFormatException {
+        // the well-known pair for 40621D, with an altitude field of all zeros: no altitude available
+        final String even = "8D40621D580002D690C8AC2863A7";
+        final String odd = "8D40621D580006435CC412692AD6";
+        final Instant t0 = Instant.ofEpochSecond(1_600_000_000L);
+
+        assertNull(extractPosition(even, t0));
+        Position global = extractPosition(odd, t0.plusSeconds(1));
+        assertEquals(52.2658, global.getLatitude(), 1e-4);
+        assertNull(global.getAltitude());
+
+        // 30 s later the even frame is too old to pair with, so the next odd frame is decoded locally
+        Position local = extractPosition(odd, t0.plusSeconds(30));
+        assertEquals(52.2658, local.getLatitude(), 1e-4);
+        assertNull(local.getAltitude());
+
+        // the same frame with its altitude
+        Position withAltitude = extractPosition("8D40621D58C386435CC412692AD6", t0.plusSeconds(31));
+        assertEquals(38000., withAltitude.getAltitude());
+        assertEquals(Position.AltitudeType.BAROMETRIC_ALTITUDE, withAltitude.getAltitudeType());
+    }
+
+    /**
      * A surface position is ambiguous by a 90° quadrant without a reference, so without a receiver position and
      * without a previous position of the target, an even/odd surface pair does not decode rather than throw.
      */
