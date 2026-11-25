@@ -116,8 +116,9 @@ class CommonMessageInterfacesTest {
                     de.serosystems.lib1090.msgs.adsr.AirbornePositionV1Msg.class,
                     de.serosystems.lib1090.msgs.adsr.AirbornePositionV2Msg.class,
                     de.serosystems.lib1090.msgs.adsr.AirbornePositionV3Msg.class,
-                    // TIS-B
-                    FineAirbornePositionMsg.class));
+                    // TIS-B, the coarse position being no airborne position message
+                    FineAirbornePositionMsg.class,
+                    CoarsePositionMsg.class));
 
             // a surface position message reports neither
             assertFalse(common.isAssignableFrom(SurfacePositionMsg.class));

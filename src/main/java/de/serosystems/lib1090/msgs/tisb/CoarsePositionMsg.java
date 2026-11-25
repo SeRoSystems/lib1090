@@ -27,8 +27,10 @@ import de.serosystems.lib1090.decoding.Interval;
 import de.serosystems.lib1090.exceptions.BadFormatException;
 import de.serosystems.lib1090.exceptions.UnspecifiedFormatError;
 import de.serosystems.lib1090.msgs.modes.ExtendedSquitter;
+import de.serosystems.lib1090.msgs.squitter.AltitudeCodeMsg;
 import de.serosystems.lib1090.msgs.squitter.IMFMsg;
 import de.serosystems.lib1090.msgs.squitter.PositionMsg;
+import de.serosystems.lib1090.msgs.squitter.SurveillanceStatusMsg;
 
 import java.io.Serializable;
 import java.time.Instant;
@@ -37,8 +39,13 @@ import java.util.Objects;
 /**
  * Decoder for TIS-B coarse position, formerly ED-102A §2.2.17.3.5 Figure 2-31. This TIS-B
  * message format has been removed from ED-102B. Its ME field has no format type code.
+ * <p>
+ * The format is not related to that of the airborne position message, but its surveillance status and its
+ * pressure altitude are decoded as specified for that message, ED-102A §2.2.17.3.5.1 and §2.2.17.3.5.4. So it
+ * reports them through the same interfaces, {@link SurveillanceStatusMsg} and {@link AltitudeCodeMsg}.
  */
-public class CoarsePositionMsg extends ExtendedSquitter implements Serializable, PositionMsg, IMFMsg, TISBMsg {
+public class CoarsePositionMsg extends ExtendedSquitter
+        implements Serializable, PositionMsg, SurveillanceStatusMsg, AltitudeCodeMsg, IMFMsg, TISBMsg {
 
     private static final long serialVersionUID = 6920442725399745427L;
 
@@ -115,28 +122,13 @@ public class CoarsePositionMsg extends ExtendedSquitter implements Serializable,
     }
 
     /**
-     * @return the surveillance status
+     * @return the surveillance status, ME bits 2-3, decoded as specified for the airborne position message,
+     * ED-102A §2.2.17.3.5.1
      * @see #getSurveillanceStatusDescription()
      */
-    public byte getSurveillanceStatus() {
+    @Override
+    public byte getSurveillanceStatusEncoded() {
         return surveillanceStatus;
-    }
-
-    /**
-     * This is a function of the surveillance status field in the position
-     * message.
-     *
-     * @return surveillance status description compatible to ED-102B §2.2.3.2.3.2 TABLE 2-12
-     */
-    public String getSurveillanceStatusDescription() {
-        String[] desc = {
-                "No condition information",
-                "Permanent alert (emergency condition)",
-                "Temporary alert (change in Mode A identity code other than emergency condition)",
-                "SPI condition"
-        };
-
-        return desc[surveillanceStatus];
     }
 
     /**
@@ -184,6 +176,15 @@ public class CoarsePositionMsg extends ExtendedSquitter implements Serializable,
         return position;
     }
 
+    /**
+     * @return the 12-bit pressure altitude field, ME bits 8-19, decoded as specified for the airborne position
+     * message, ED-102A §2.2.17.3.5.4
+     */
+    @Override
+    public short getAltitudeEncoded() {
+        return altitudeEncoded;
+    }
+
     @Override
     public boolean hasValidAltitude() {
         return Altitude.valid12BitAltitude(altitudeEncoded);
@@ -197,16 +198,6 @@ public class CoarsePositionMsg extends ExtendedSquitter implements Serializable,
     @Override
     public Position.AltitudeType getAltitudeType() {
         return Position.AltitudeType.BAROMETRIC_ALTITUDE;
-    }
-
-    /**
-     * Decode Q bit for the altitude compatible to ED-102B §2.2.3.2.3.4.3
-     *
-     * @return value of the Q bit or null if message does not contain a valid altitude
-     */
-    public Boolean hasQBit() {
-        if (altitudeEncoded == 0) return null;
-        return Altitude.decode12BitQBit(altitudeEncoded);
     }
 
     @Override
