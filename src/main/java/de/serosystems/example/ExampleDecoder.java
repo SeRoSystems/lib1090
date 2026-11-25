@@ -420,7 +420,7 @@ public class ExampleDecoder {
             System.out.println("          Wind direction: " + (wxWeather.hasWindDirection() ? ">= " + wxWeather.getWindDirection() : "unknown") + "°");
             System.out.println("          Air temperature (" + (wxWeather.getAirTemperatureType() ? "static" : "total") + "): " +
                     (wxWeather.hasAirTemperature() ? ">= " + wxWeather.getAirTemperature() : "unknown") + "°C");
-            System.out.println("          Airspeed (" + (wxWeather.getAirspeedType() ? "TAS" : "IAS") + "): " +
+            System.out.println("          Airspeed (" + (wxWeather.isTrueAirspeed() ? "TAS" : "IAS") + "): " +
                     (wxWeather.hasAirspeed() ? ">= " + wxWeather.getAirspeed() : "unknown") + " kt");
         } else if (msg instanceof WxAIREPAlternateWeatherStateMsg) {
             WxAIREPAlternateWeatherStateMsg wxAltWeather = (WxAIREPAlternateWeatherStateMsg) msg;
@@ -431,7 +431,7 @@ public class ExampleDecoder {
                     (wxAltWeather.hasHeading() ? ">= " + wxAltWeather.getHeading() : "unknown") + "°");
             System.out.println("          Air temperature (" + (wxAltWeather.getAirTemperatureType() ? "static" : "total") + "): " +
                     (wxAltWeather.hasAirTemperature() ? ">= " + wxAltWeather.getAirTemperature() : "unknown") + "°C");
-            System.out.println("          Airspeed (" + (wxAltWeather.getAirspeedType() ? "TAS" : "IAS") + "): " +
+            System.out.println("          Airspeed (" + (wxAltWeather.isTrueAirspeed() ? "TAS" : "IAS") + "): " +
                     (wxAltWeather.hasAirspeed() ? ">= " + wxAltWeather.getAirspeed() : "unknown") + " kt");
         } else if (msg instanceof TypeCodedExtendedSquitter) {
             System.out.println("[" + icao24 + "]: Unknown extended squitter with type code " + ((TypeCodedExtendedSquitter) msg).getFormatTypeCode() + "!");
