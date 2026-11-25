@@ -45,6 +45,21 @@ class ExampleDecoderTest {
     }
 
     /**
+     * The heading status bit of an airspeed and heading message tells whether a heading is available, also in
+     * version 0, where an available heading is always relative to magnetic north (ED-102B §N.2.3.11 TABLE N-11
+     * NOTE 3). It does not tell true from magnetic north.
+     */
+    @Test
+    void version0Heading_isMagneticOrUnknown() {
+        String available = decode("8DA05F219B06B6AF189400CBC33F");
+        assertTrue(available.contains("Heading: 243.984375° relative to magnetic north"), available);
+
+        String unavailable = decode("8d4400cd9b0000b4f87000e71a10");
+        assertTrue(unavailable.contains("Heading: unknown"), unavailable);
+        assertFalse(unavailable.contains("true north"), unavailable);
+    }
+
+    /**
      * A version 3 target state and status message is printed as such, not as an unknown extended squitter.
      */
     @Test
