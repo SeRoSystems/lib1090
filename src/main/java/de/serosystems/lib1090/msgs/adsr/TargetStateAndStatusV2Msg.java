@@ -23,6 +23,7 @@ import de.serosystems.lib1090.exceptions.BadFormatException;
 import de.serosystems.lib1090.exceptions.UnspecifiedFormatError;
 import de.serosystems.lib1090.msgs.modes.TypeCodedExtendedSquitter;
 import de.serosystems.lib1090.msgs.squitter.IMFMsg;
+import de.serosystems.lib1090.msgs.squitter.NICBaroMsg;
 import de.serosystems.lib1090.msgs.squitter.TargetStateAndStatusV2V3Msg;
 
 import java.io.Serializable;
@@ -35,7 +36,7 @@ import java.io.Serializable;
  * Also the format of version 1 ADS-R target state and status messages, ED-102A §2.2.18.4.6 NOTE 1:
  * unlike ADS-B, ADS-R does not use the version 1 format with subtype 0.
  */
-public class TargetStateAndStatusV2Msg extends TypeCodedExtendedSquitter implements Serializable, TargetStateAndStatusV2V3Msg, IMFMsg, ADSRMsg {
+public class TargetStateAndStatusV2Msg extends TypeCodedExtendedSquitter implements Serializable, TargetStateAndStatusV2V3Msg, NICBaroMsg, IMFMsg, ADSRMsg {
 
     private static final long serialVersionUID = 5538791271227307531L;
 
