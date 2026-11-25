@@ -24,37 +24,8 @@ import de.serosystems.lib1090.decoding.Altitude;
 /**
  * Common API for ADS-B airborne position messages.
  */
-public interface AirbornePositionMsg extends PositionMsgWithNavigationCharacteristics {
-
-    /**
-     * 12-bit altitude field as encoded in the airborne position message.
-     *
-     * @return encoded altitude field
-     */
-    short getAltitudeEncoded();
-
-    /**
-     * Surveillance status encoded in the airborne position message.
-     *
-     * @return the surveillance status
-     */
-    byte getSurveillanceStatusEncoded();
-
-    /**
-     * Human-readable description of the surveillance status.
-     *
-     * @return a human-readable description of the surveillance status
-     */
-    default String getSurveillanceStatusDescription() {
-        String[] desc = {
-                "No condition information",
-                "Permanent alert (emergency condition)",
-                "Temporary alert (change in Mode A identity code other than emergency condition)",
-                "SPI condition"
-        };
-
-        return desc[getSurveillanceStatusEncoded()];
-    }
+public interface AirbornePositionMsg
+        extends PositionMsgWithNavigationCharacteristics, SurveillanceStatusMsg, AltitudeCodeMsg {
 
     /**
      * Reference system used for altitude.
@@ -85,34 +56,5 @@ public interface AirbornePositionMsg extends PositionMsgWithNavigationCharacteri
     @Override
     default boolean hasValidAltitude() {
         return Altitude.valid12BitAltitude(getAltitudeEncoded());
-    }
-
-    /**
-     * Decode the Q bit from the raw encoded altitude field.
-     *
-     * @return decoded Q bit, or null if altitude is not available
-     */
-    default Boolean hasQBit() {
-        if (getAltitudeEncoded() == 0) return null;
-        return Altitude.decode12BitQBit(getAltitudeEncoded());
-    }
-
-    /**
-     * Whether the message indicates an alert condition.
-     *
-     * @return true if the surveillance status indicates alert
-     */
-    default boolean hasAlert() {
-        byte surveillanceStatus = getSurveillanceStatusEncoded();
-        return surveillanceStatus == 1 || surveillanceStatus == 2;
-    }
-
-    /**
-     * Whether the message indicates SPI.
-     *
-     * @return true if the surveillance status indicates SPI
-     */
-    default boolean hasSPI() {
-        return getSurveillanceStatusEncoded() == 3;
     }
 }
