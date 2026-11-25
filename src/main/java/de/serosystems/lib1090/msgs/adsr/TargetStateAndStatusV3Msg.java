@@ -229,15 +229,6 @@ public class TargetStateAndStatusV3Msg extends TypeCodedExtendedSquitter impleme
         return nacP;
     }
 
-    /**
-     * @return false; the barometric altitude integrity code (NIC baro) is no longer available in
-     * ADS-B version 3
-     */
-    @Override
-    public boolean getBarometricAltitudeIntegrityCode() {
-        return false;
-    }
-
     @Override
     public byte getSILEncoded() {
         return sil;

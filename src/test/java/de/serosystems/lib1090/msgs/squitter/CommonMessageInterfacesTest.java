@@ -124,6 +124,32 @@ class CommonMessageInterfacesTest {
         }
     }
 
+    @Test
+    void nicBaro() {
+        assertAllImplement(NICBaroMsg.class, Arrays.asList(
+                AirborneOperationalStatusV1V2Msg.class,
+                // ADS-B
+                de.serosystems.lib1090.msgs.adsb.TargetStateAndStatusV1Msg.class,
+                de.serosystems.lib1090.msgs.adsb.TargetStateAndStatusV2Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirborneOperationalStatusV1Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirborneOperationalStatusV2Msg.class,
+                // ADS-R
+                de.serosystems.lib1090.msgs.adsr.TargetStateAndStatusV2Msg.class,
+                de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV1Msg.class,
+                de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV2Msg.class));
+
+        // version 3 no longer transmits it, and a surface operational status message never did
+        for (Class<?> without : Arrays.<Class<?>>asList(
+                TargetStateAndStatusMsg.class,
+                TargetStateAndStatusV2V3Msg.class,
+                de.serosystems.lib1090.msgs.adsb.TargetStateAndStatusV3Msg.class,
+                de.serosystems.lib1090.msgs.adsr.TargetStateAndStatusV3Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirborneOperationalStatusV3Msg.class,
+                de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV3Msg.class,
+                SurfaceOperationalStatusMsg.class))
+            assertFalse(NICBaroMsg.class.isAssignableFrom(without), without.getName());
+    }
+
     /**
      * A message that is no airborne position message, but reports both fields.
      */

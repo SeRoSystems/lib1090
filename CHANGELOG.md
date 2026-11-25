@@ -190,6 +190,10 @@ and CPR decoding made since v4.1.3.
 - New interfaces `SILMsg` and `NACpMsg` carry each field's raw and typed accessor. `SILMsg` also carries
   `getSILSupplement()`, so every message reporting a source integrity level says whether the probability is per
   flight hour or per sample; version 1 answers "per flight hour", which it fixes rather than transmits
+- New interface `NICBaroMsg` carries `getBarometricAltitudeIntegrityCode()` for the messages that transmit the
+  barometric altitude integrity code: the target state and status and the airborne operational status messages of
+  versions 1 and 2. `TargetStateAndStatusMsg` no longer declares it and `TargetStateAndStatusV3Msg` no longer has it,
+  where it returned `false` for a field version 3 removed; test for `instanceof NICBaroMsg` instead
 - The emergency state is interpreted per ADS-B version, in the new package `decoding.emergency`. Its value meant the
   version 1 and 2 table in every version, although version 3 redefines codes 2, 6 and 7 and version 0 reserves 6.
   `getEmergencyStateCode()` → `getEmergencyStateEncoded()`, and `getEmergencyStateText()` is replaced by
