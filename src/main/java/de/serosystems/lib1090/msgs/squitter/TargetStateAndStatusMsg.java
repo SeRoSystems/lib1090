@@ -60,7 +60,8 @@ public interface TargetStateAndStatusMsg extends SILMsg, NACpMsg {
      * 1 and 2 the HRD of the airborne operational status message
      * ({@link AirborneOperationalStatusV1V2Msg#isHeadingReferencedToMagneticNorth()}, [REQ 317]), for version 3
      * the heading type of the Wx AIREP alternate weather state message
-     * ({@link de.serosystems.lib1090.msgs.adsb.WxAIREPAlternateWeatherStateMsg#getHeadingType()}, [REQ 643]).
+     * ({@link de.serosystems.lib1090.msgs.adsb.WxAIREPAlternateWeatherStateMsg#isHeadingReferencedToMagneticNorth()},
+     * [REQ 643]).
      *
      * @return the selected heading in decimal degrees ([0, 360)) clockwise, or {@code null} if unavailable
      */

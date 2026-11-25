@@ -123,10 +123,10 @@ public class WxAIREPAlternateWeatherStateMsg extends TypeCodedExtendedSquitter i
     }
 
     /**
-     * @return the raw heading type bit: {@code false} means true north, {@code true} means
-     * magnetic north
+     * @return true if the heading is referenced to magnetic north, false if true north, which is the heading
+     * type bit as transmitted
      */
-    public boolean getHeadingType() {
+    public boolean isHeadingReferencedToMagneticNorth() {
         return headingType;
     }
 
@@ -148,7 +148,7 @@ public class WxAIREPAlternateWeatherStateMsg extends TypeCodedExtendedSquitter i
      * Decode the heading field.
      *
      * @return a lower bound for the heading in degrees [0,360), or {@code null} if unavailable
-     * @see #getHeadingType() to determine whether this is relative to true or magnetic north
+     * @see #isHeadingReferencedToMagneticNorth() to determine whether this is relative to true or magnetic north
      */
     public Double getHeading() {
         return WxAIREP.heading(headingEncoded);

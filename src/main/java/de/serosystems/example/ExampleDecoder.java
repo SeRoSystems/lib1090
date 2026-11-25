@@ -427,7 +427,7 @@ public class ExampleDecoder {
             System.out.println("[" + icao24 + "]: Wx AIREP Alternate Weather State reported");
             System.out.println("          Icing status: " + wxAltWeather.getIcingStatusEncoded());
             System.out.println("          Roll angle: " + (wxAltWeather.hasRollAngle() ? wxAltWeather.getRollAngle() : "unknown") + "°");
-            System.out.println("          Heading (" + (wxAltWeather.getHeadingType() ? "magnetic" : "true") + "): " +
+            System.out.println("          Heading (" + (wxAltWeather.isHeadingReferencedToMagneticNorth() ? "magnetic" : "true") + "): " +
                     (wxAltWeather.hasHeading() ? ">= " + wxAltWeather.getHeading() : "unknown") + "°");
             System.out.println("          Air temperature (" + (wxAltWeather.isStaticAirTemperature() ? "static" : "total") + "): " +
                     (wxAltWeather.hasAirTemperature() ? ">= " + wxAltWeather.getAirTemperature() : "unknown") + "°C");
