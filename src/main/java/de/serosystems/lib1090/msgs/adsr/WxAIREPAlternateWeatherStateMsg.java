@@ -170,7 +170,7 @@ public class WxAIREPAlternateWeatherStateMsg extends TypeCodedExtendedSquitter i
     }
 
     @Override
-    public boolean getAirspeedType() {
+    public boolean isTrueAirspeed() {
         return airspeedType;
     }
 

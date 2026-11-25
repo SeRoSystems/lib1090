@@ -29,7 +29,7 @@ package de.serosystems.lib1090.msgs.squitter;
  * former-standard reference is ED-102A §2.2.3.2.6.3 (subtype=3, subsonic) resp. ED-102A
  * §2.2.3.2.6.4 (subtype=4, supersonic).
  */
-public interface AirspeedHeadingMsg extends AirborneVelocityMsg {
+public interface AirspeedHeadingMsg extends AirborneVelocityMsg, AirspeedMsg {
 
     /**
      * This must be checked before retrieving heading.
@@ -40,17 +40,12 @@ public interface AirspeedHeadingMsg extends AirborneVelocityMsg {
     boolean hasHeadingStatusFlag();
 
     /**
-     * @return whether airspeed is available
-     */
-    default boolean hasAirspeed() {
-        return getAirspeedEncoded() != 0;
-    }
-
-    /**
      * @return airspeed in knots or null if not available. The latter can also be checked using
      * {@link #hasAirspeed()}. For the top code, which means more than 1021.5 kt (supersonic: 4086 kt), the next
-     * step, 1022 kt (4088 kt), as a lower bound, see {@link #isAirspeedSaturated()}.
+     * step, 1022 kt (4088 kt), as a lower bound, see {@link #isAirspeedSaturated()}; ED-102A §2.2.3.2.6.3.9
+     * Table 2-37 resp. §2.2.3.2.6.4.9.
      */
+    @Override
     default Integer getAirspeed() {
         if (!hasAirspeed()) return null;
         int scale = isSupersonic() ? 4 : 1;
@@ -58,17 +53,10 @@ public interface AirspeedHeadingMsg extends AirborneVelocityMsg {
     }
 
     /**
-     * @return true if the airspeed is the top code, which means more than 1021.5 kt (supersonic: 4086 kt),
-     * ED-102A §2.2.3.2.6.3.9 Table 2-37 resp. §2.2.3.2.6.4.9; {@link #getAirspeed()} is then only a lower bound
-     */
-    default boolean isAirspeedSaturated() {
-        return getAirspeedEncoded() == 1023;
-    }
-
-    /**
      * @return the raw encoded airspeed field, ED-102A §2.2.3.2.6.3.9 (subsonic) resp. §2.2.3.2.6.4.9
      * (supersonic)
      */
+    @Override
     short getAirspeedEncoded();
 
     /**
@@ -103,5 +91,6 @@ public interface AirspeedHeadingMsg extends AirborneVelocityMsg {
      * @return true if airspeed is true airspeed, false if airspeed is indicated airspeed,
      * ED-102A §2.2.3.2.6.3.8 (subsonic) resp. §2.2.3.2.6.4.8 (supersonic)
      */
+    @Override
     boolean isTrueAirspeed();
 }

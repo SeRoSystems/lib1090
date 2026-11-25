@@ -23,7 +23,7 @@ package de.serosystems.lib1090.msgs.squitter;
  * ED-102B §2.2.3.2.7.6.4, and the alternate weather state subtype (2), ED-102B §2.2.3.2.7.6.5.
  * Further fields shared by these two subtypes will be added here as they are decoded.
  */
-public interface WxAIREPWeatherMsg extends WxAIREPMsg {
+public interface WxAIREPWeatherMsg extends WxAIREPMsg, AirspeedMsg {
 
     /**
      * @return the raw encoded icing status field, ED-102B §2.2.3.2.7.6.4.2 TABLE 2-86 (weather
@@ -62,31 +62,27 @@ public interface WxAIREPWeatherMsg extends WxAIREPMsg {
     }
 
     /**
-     * @return the raw airspeed type bit: {@code false} means Indicated Airspeed (IAS),
-     * {@code true} means True Airspeed (TAS), ED-102B §2.2.3.2.7.6.4.8 TABLE 2-92
+     * @return true if airspeed is True Airspeed (TAS), false if airspeed is Indicated Airspeed (IAS), which is
+     * the airspeed type bit as transmitted, ED-102B §2.2.3.2.7.6.4.8 TABLE 2-92
      */
-    boolean getAirspeedType();
+    @Override
+    boolean isTrueAirspeed();
 
     /**
      * @return the raw encoded airspeed field, ED-102B §2.2.3.2.7.6.4.9 TABLE 2-93
      */
+    @Override
     short getAirspeedEncoded();
-
-    /**
-     * @return whether the airspeed field is available
-     */
-    default boolean hasAirspeed() {
-        return getAirspeedEncoded() != 0;
-    }
 
     /**
      * Decode the airspeed field.
      *
      * @return a lower bound for the airspeed in knots, or {@code null} if unavailable
-     * @see #getAirspeedType() to determine whether this is indicated or true airspeed
+     * @see #isTrueAirspeed() to determine whether this is indicated or true airspeed
      */
-    default Short getAirspeed() {
+    @Override
+    default Integer getAirspeed() {
         if (!hasAirspeed()) return null;
-        return (short) (getAirspeedEncoded() - 1);
+        return getAirspeedEncoded() - 1;
     }
 }
