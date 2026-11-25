@@ -352,6 +352,10 @@ and CPR decoding made since v4.1.3.
   altitude field with its Q bit. `AirbornePositionMsg` extends both, where it declared their accessors itself, so a
   message that reports them without being an airborne position message, e.g. one of TYPE Code 0 held apart from
   those, can offer them to the same callers
+- Added a common `AirspeedMsg` interface for the messages that report an airspeed, i.e. the airspeed and heading
+  messages of versions 0 to 2 and the Wx AIREP weather messages of version 3, with `hasAirspeed()`,
+  `getAirspeedEncoded()`, `getAirspeed()`, `isTrueAirspeed()` and `isAirspeedSaturated()`. The Wx AIREP weather
+  messages, new in this release, follow the names of the airspeed and heading messages for it
 - CPR local decoding is now exposed as public API
 - TIS-B velocity messages report NIC supplement A from ME bit 47, which no earlier release decoded, and the decoder
   carries it to that target's position messages — the supplement TABLE N-16 needs, which TIS-B places in the

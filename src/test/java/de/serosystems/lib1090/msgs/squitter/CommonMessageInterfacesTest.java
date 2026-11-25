@@ -124,6 +124,29 @@ class CommonMessageInterfacesTest {
     }
 
     @Test
+    void airspeed() {
+        assertAllImplement(AirspeedMsg.class, List.of(
+                AirspeedHeadingMsg.class,
+                WxAIREPWeatherMsg.class,
+                // ADS-B
+                de.serosystems.lib1090.msgs.adsb.AirspeedHeadingV0Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirspeedHeadingV1Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirspeedHeadingV2Msg.class,
+                de.serosystems.lib1090.msgs.adsb.WxAIREPWeatherStateMsg.class,
+                de.serosystems.lib1090.msgs.adsb.WxAIREPAlternateWeatherStateMsg.class,
+                // ADS-R
+                de.serosystems.lib1090.msgs.adsr.AirspeedHeadingV1Msg.class,
+                de.serosystems.lib1090.msgs.adsr.AirspeedHeadingV2Msg.class,
+                de.serosystems.lib1090.msgs.adsr.WxAIREPWeatherStateMsg.class,
+                de.serosystems.lib1090.msgs.adsr.WxAIREPAlternateWeatherStateMsg.class,
+                // TIS-B
+                de.serosystems.lib1090.msgs.tisb.AirspeedHeadingMsg.class));
+
+        // a velocity over ground message reports none
+        assertFalse(AirspeedMsg.class.isAssignableFrom(VelocityOverGroundMsg.class));
+    }
+
+    @Test
     void nicBaro() {
         assertAllImplement(NICBaroMsg.class, List.of(
                 AirborneOperationalStatusV1V2Msg.class,
