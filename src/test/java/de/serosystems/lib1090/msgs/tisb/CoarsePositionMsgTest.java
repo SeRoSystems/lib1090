@@ -22,6 +22,8 @@ import de.serosystems.lib1090.Tools;
 import de.serosystems.lib1090.decoding.Bound;
 import de.serosystems.lib1090.decoding.Interval;
 import de.serosystems.lib1090.msgs.QualifiedAddress;
+import de.serosystems.lib1090.msgs.squitter.AltitudeCodeMsg;
+import de.serosystems.lib1090.msgs.squitter.SurveillanceStatusMsg;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -49,6 +51,70 @@ class CoarsePositionMsgTest {
         StringBuilder hex = new StringBuilder("93485020");
         for (byte b : me) hex.append(String.format("%02X", b));
         return new CoarsePositionMsg(Tools.hexStringToByteArray(hex + "000000"), T);
+    }
+
+    /**
+     * A coarse position message with the surveillance status in ME bits 2-3 and the pressure altitude in ME bits
+     * 8-19.
+     */
+    private static CoarsePositionMsg coarsePosition(int surveillanceStatus, int altitudeCode) throws Exception {
+        byte[] me = new byte[7];
+        me[0] = (byte) (surveillanceStatus << 5 | altitudeCode >>> 11);
+        me[1] = (byte) (altitudeCode >>> 3);
+        me[2] = (byte) (altitudeCode << 5);
+        StringBuilder hex = new StringBuilder("93485020");
+        for (byte b : me) hex.append(String.format("%02X", b));
+        return new CoarsePositionMsg(Tools.hexStringToByteArray(hex + "000000"), T);
+    }
+
+    /**
+     * The surveillance status is decoded as specified for the airborne position message, ED-102A §2.2.17.3.5.1.
+     */
+    @Test
+    void testSurveillanceStatus() throws Exception {
+        SurveillanceStatusMsg none = coarsePosition(0, 0);
+        assertEquals(0, none.getSurveillanceStatusEncoded());
+        assertFalse(none.hasAlert());
+        assertFalse(none.hasSPI());
+
+        SurveillanceStatusMsg permanentAlert = coarsePosition(1, 0);
+        assertEquals(1, permanentAlert.getSurveillanceStatusEncoded());
+        assertTrue(permanentAlert.hasAlert());
+        assertFalse(permanentAlert.hasSPI());
+
+        SurveillanceStatusMsg temporaryAlert = coarsePosition(2, 0);
+        assertEquals(2, temporaryAlert.getSurveillanceStatusEncoded());
+        assertTrue(temporaryAlert.hasAlert());
+        assertFalse(temporaryAlert.hasSPI());
+
+        SurveillanceStatusMsg spi = coarsePosition(3, 0);
+        assertEquals(3, spi.getSurveillanceStatusEncoded());
+        assertFalse(spi.hasAlert());
+        assertTrue(spi.hasSPI());
+        assertEquals("SPI condition", spi.getSurveillanceStatusDescription());
+    }
+
+    /**
+     * The pressure altitude is decoded as specified for the airborne position message, ED-102A §2.2.17.3.5.4. The
+     * surveillance status next to it, which shares a byte with its most significant bit, does not disturb it.
+     */
+    @Test
+    void testPressureAltitude() throws Exception {
+        // 38000 ft in 25 ft increments, i.e. with the Q bit (0x10) set
+        CoarsePositionMsg msg = coarsePosition(3, 0xC38);
+        AltitudeCodeMsg coded = msg;
+        assertEquals(0xC38, coded.getAltitudeEncoded());
+        assertEquals(Boolean.TRUE, coded.hasQBit());
+        assertTrue(msg.hasValidAltitude());
+        assertEquals(Integer.valueOf(38000), msg.getAltitude());
+        assertEquals(3, msg.getSurveillanceStatusEncoded());
+
+        // all ZEROs: no altitude, and so no Q bit
+        CoarsePositionMsg without = coarsePosition(0, 0);
+        assertEquals(0, without.getAltitudeEncoded());
+        assertNull(without.hasQBit());
+        assertFalse(without.hasValidAltitude());
+        assertNull(without.getAltitude());
     }
 
     /**
