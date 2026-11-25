@@ -341,6 +341,9 @@ and CPR decoding made since v4.1.3.
   share, i.e. the subtype, the NIC supplement A, the NACp and the SIL, across airborne and surface, ADS-B and ADS-R.
   `OperationalStatusV1Msg`, `OperationalStatusV2V3Msg`, `AirborneOperationalStatusMsg` and
   `SurfaceOperationalStatusMsg` extend it, where each declared them on its own
+- Added a common `PositionMsgWithNavigationCharacteristics` interface for the position messages that report
+  navigation characteristics, `AirbornePositionMsg` and `SurfacePositionMsg`, across ADS-B, ADS-R and TIS-B. It
+  carries `getNavigationCharacteristics(NICSupplements)`, which both declared on their own
 - CPR local decoding is now exposed as public API
 - TIS-B velocity messages report NIC supplement A from ME bit 47, which no earlier release decoded, and the decoder
   carries it to that target's position messages — the supplement TABLE N-16 needs, which TIS-B places in the
