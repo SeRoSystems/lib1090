@@ -120,6 +120,9 @@ and CPR decoding made since v4.1.3.
   `hasNICSupplement{A,B,C}()` → `getNICSupplement{A,B,C}()` and `hasSILSupplement()` → `getSILSupplement()` (the bit is
   the supplement value, not a predicate), and `getHorizontalReferenceDirection()` →
   `isHeadingReferencedToMagneticNorth()` (a boolean that was named like a direction; `true` means magnetic north)
+- `isMagneticHeading()` of the TIS-B airspeed and heading message → `isHeadingReferencedToMagneticNorth()`, the name
+  the operational status messages use for it, so that the horizontal reference direction has one name. It still
+  returns `null` where the message does not tell
 - Dropped the `Info` suffix from the availability accessors of velocity, target state and status and surface
   operational status messages, in ADS-B, ADS-R and TIS-B alike: `hasAirspeedInfo` → `hasAirspeed`,
   `hasBarometricPressureSettingInfo` → `hasBarometricPressureSetting`, `hasModeInfo` → `hasMode`,
