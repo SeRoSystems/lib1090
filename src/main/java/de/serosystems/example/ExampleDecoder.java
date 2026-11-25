@@ -418,7 +418,7 @@ public class ExampleDecoder {
             System.out.println("          Wind quality indicator: " + wxWeather.getWindQualityIndicatorEncoded());
             System.out.println("          Wind speed: " + (wxWeather.hasWindSpeed() ? ">= " + wxWeather.getWindSpeed() : "unknown") + " kt");
             System.out.println("          Wind direction: " + (wxWeather.hasWindDirection() ? ">= " + wxWeather.getWindDirection() : "unknown") + "°");
-            System.out.println("          Air temperature (" + (wxWeather.getAirTemperatureType() ? "static" : "total") + "): " +
+            System.out.println("          Air temperature (" + (wxWeather.isStaticAirTemperature() ? "static" : "total") + "): " +
                     (wxWeather.hasAirTemperature() ? ">= " + wxWeather.getAirTemperature() : "unknown") + "°C");
             System.out.println("          Airspeed (" + (wxWeather.isTrueAirspeed() ? "TAS" : "IAS") + "): " +
                     (wxWeather.hasAirspeed() ? ">= " + wxWeather.getAirspeed() : "unknown") + " kt");
@@ -429,7 +429,7 @@ public class ExampleDecoder {
             System.out.println("          Roll angle: " + (wxAltWeather.hasRollAngle() ? wxAltWeather.getRollAngle() : "unknown") + "°");
             System.out.println("          Heading (" + (wxAltWeather.getHeadingType() ? "magnetic" : "true") + "): " +
                     (wxAltWeather.hasHeading() ? ">= " + wxAltWeather.getHeading() : "unknown") + "°");
-            System.out.println("          Air temperature (" + (wxAltWeather.getAirTemperatureType() ? "static" : "total") + "): " +
+            System.out.println("          Air temperature (" + (wxAltWeather.isStaticAirTemperature() ? "static" : "total") + "): " +
                     (wxAltWeather.hasAirTemperature() ? ">= " + wxAltWeather.getAirTemperature() : "unknown") + "°C");
             System.out.println("          Airspeed (" + (wxAltWeather.isTrueAirspeed() ? "TAS" : "IAS") + "): " +
                     (wxAltWeather.hasAirspeed() ? ">= " + wxAltWeather.getAirspeed() : "unknown") + " kt");
