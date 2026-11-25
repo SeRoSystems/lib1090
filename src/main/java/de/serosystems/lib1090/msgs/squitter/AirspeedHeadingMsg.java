@@ -34,10 +34,10 @@ public interface AirspeedHeadingMsg extends AirborneVelocityMsg, AirspeedMsg {
     /**
      * This must be checked before retrieving heading.
      *
-     * @return the flag indicates whether heading is available or not, ED-102A §2.2.3.2.6.3.6
-     * (subsonic) resp. §2.2.3.2.6.4.6 (supersonic)
+     * @return whether heading is available, which is the heading status bit as transmitted, ED-102A
+     * §2.2.3.2.6.3.6 (subsonic) resp. §2.2.3.2.6.4.6 (supersonic)
      */
-    boolean hasHeadingStatusFlag();
+    boolean hasHeading();
 
     /**
      * @return airspeed in knots or null if not available. The latter can also be checked using
@@ -60,7 +60,7 @@ public interface AirspeedHeadingMsg extends AirborneVelocityMsg, AirspeedMsg {
     short getAirspeedEncoded();
 
     /**
-     * @return raw heading field value (10 bit). Check {@link #hasHeadingStatusFlag()} to determine
+     * @return raw heading field value (10 bit). Check {@link #hasHeading()} to determine
      * whether this value is valid. ED-102A §2.2.3.2.6.3.7 (subsonic) resp. §2.2.3.2.6.4.7
      * (supersonic)
      */
@@ -80,10 +80,10 @@ public interface AirspeedHeadingMsg extends AirborneVelocityMsg, AirspeedMsg {
      * </ul>
      *
      * @return heading in decimal degrees ([0, 360]) or null if not available. The latter can also be
-     * checked using {@link #hasHeadingStatusFlag()}.
+     * checked using {@link #hasHeading()}.
      */
     default Double getHeading() {
-        if (!hasHeadingStatusFlag()) return null;
+        if (!hasHeading()) return null;
         return getHeadingEncoded() * 360. / 1024.;
     }
 

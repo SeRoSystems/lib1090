@@ -202,11 +202,11 @@ public class ExampleDecoder {
             if (decoder.getAdsbVersion(msg) == 0) {
                 // version 0 flag indicates true or magnetic north
                 System.out.println("          Heading: " + airspeed.getHeading() + "° relative to " +
-                        (airspeed.hasHeadingStatusFlag() ? "magnetic north" : "true north"));
+                        (airspeed.hasHeading() ? "magnetic north" : "true north"));
             } else {
                 // version 1+ flag indicates if heading is available at all
                 System.out.println("          Heading: " +
-                        (airspeed.hasHeadingStatusFlag() ? airspeed.getHeading() + "°" : "unknown"));
+                        (airspeed.hasHeading() ? airspeed.getHeading() + "°" : "unknown"));
             }
 
             if (airspeed.hasVerticalRate())

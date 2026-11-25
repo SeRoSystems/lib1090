@@ -106,7 +106,7 @@ public class AirspeedHeadingV0Msg extends TypeCodedExtendedSquitter implements S
     }
 
     @Override
-    public boolean hasHeadingStatusFlag() {
+    public boolean hasHeading() {
         return headingStatusBit;
     }
 
