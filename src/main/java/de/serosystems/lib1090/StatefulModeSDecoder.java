@@ -214,46 +214,29 @@ public class StatefulModeSDecoder<P extends PositionResult> {
                 // airborne
                 switch (dd.adsbVersion) {
                     case 1:
-                        de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV1Msg s1 =
-                                new de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV1Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s1.getNICSupplementA());
-                        captureNICSupplements(dd, s1.getCapabilityClass());
-                        return s1;
+                        return captureNICSupplements(dd,
+                                new de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV1Msg(es1090));
                     case 2:
-                        de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV2Msg s2 =
-                                new de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV2Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s2.getNICSupplementA());
-                        captureNICSupplements(dd, s2.getCapabilityClass());
-                        return s2;
+                        return captureNICSupplements(dd,
+                                new de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV2Msg(es1090));
                     case 3:
                     default:
-                        de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV3Msg s3 =
-                                new de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV3Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s3.getNICSupplementA());
-                        captureNICSupplements(dd, s3.getCapabilityClass());
-                        return s3;
+                        return captureNICSupplements(dd,
+                                new de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV3Msg(es1090));
                 }
             } else if (subtype == 1) {
                 // surface
                 switch (dd.adsbVersion) {
                     case 1:
-                        de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV1Msg s1 =
-                                new de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV1Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s1.getNICSupplementA());
-                        return s1;
+                        return captureNICSupplements(dd,
+                                new de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV1Msg(es1090));
                     case 2:
-                        de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV2Msg s2 =
-                                new de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV2Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s2.getNICSupplementA());
-                        captureNICSupplements(dd, s2.getCapabilityClass());
-                        return s2;
+                        return captureNICSupplements(dd,
+                                new de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV2Msg(es1090));
                     case 3:
                     default:
-                        de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV3Msg s3 =
-                                new de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV3Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s3.getNICSupplementA());
-                        captureNICSupplements(dd, s3.getCapabilityClass());
-                        return s3;
+                        return captureNICSupplements(dd,
+                                new de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV3Msg(es1090));
                 }
             }
 
@@ -643,37 +626,23 @@ public class StatefulModeSDecoder<P extends PositionResult> {
                     case 0:
                         return new OperationalStatusV0Msg(es1090);
                     case 1:
-                        AirborneOperationalStatusV1Msg s1 = new AirborneOperationalStatusV1Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s1.getNICSupplementA());
-                        return s1;
+                        return captureNICSupplements(dd, new AirborneOperationalStatusV1Msg(es1090));
                     case 2:
-                        AirborneOperationalStatusV2Msg s2 = new AirborneOperationalStatusV2Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s2.getNICSupplementA());
-                        return s2;
+                        return captureNICSupplements(dd, new AirborneOperationalStatusV2Msg(es1090));
                     case 3:
                     default:
-                        AirborneOperationalStatusV3Msg s3 = new AirborneOperationalStatusV3Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s3.getNICSupplementA());
-                        return s3;
+                        return captureNICSupplements(dd, new AirborneOperationalStatusV3Msg(es1090));
                 }
             } else if (subtype == 1) {
                 // surface
                 switch (dd.adsbVersion) {
                     case 1:
-                        SurfaceOperationalStatusV1Msg s1 = new SurfaceOperationalStatusV1Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s1.getNICSupplementA());
-                        return s1;
+                        return captureNICSupplements(dd, new SurfaceOperationalStatusV1Msg(es1090));
                     case 2:
-                        SurfaceOperationalStatusV2Msg s2 = new SurfaceOperationalStatusV2Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s2.getNICSupplementA());
-                        captureNICSupplements(dd, s2.getCapabilityClass());
-                        return s2;
+                        return captureNICSupplements(dd, new SurfaceOperationalStatusV2Msg(es1090));
                     case 3:
                     default:
-                        SurfaceOperationalStatusV3Msg s3 = new SurfaceOperationalStatusV3Msg(es1090);
-                        dd.nicSupplements = dd.nicSupplements.withA(s3.getNICSupplementA());
-                        captureNICSupplements(dd, s3.getCapabilityClass());
-                        return s3;
+                        return captureNICSupplements(dd, new SurfaceOperationalStatusV3Msg(es1090));
                 }
             }
         }
@@ -1081,6 +1050,22 @@ public class StatefulModeSDecoder<P extends PositionResult> {
      */
     private static boolean carriesVersion(int subtype, byte version) {
         return subtype == 0 || subtype == 1 && version != 0;
+    }
+
+    /**
+     * Take the NIC supplements an operational status message of version 1 to 3 supplies: supplement A, which
+     * every one of them carries, and those of its capability class, if it supplies any.
+     *
+     * @param dd     state of the target
+     * @param status operational status message
+     * @param <M>    type of the message
+     * @return the message
+     */
+    private static <M extends TypeCodedExtendedSquitter & OperationalStatusV1V2V3Msg> M captureNICSupplements(
+            DecoderData<?> dd, M status) {
+        dd.nicSupplements = dd.nicSupplements.withA(status.getNICSupplementA());
+        captureNICSupplements(dd, status.getCapabilityClass());
+        return status;
     }
 
     /**
