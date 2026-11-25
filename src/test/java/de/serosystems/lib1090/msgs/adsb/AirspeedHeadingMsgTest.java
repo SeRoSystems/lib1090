@@ -32,7 +32,7 @@ abstract class AirspeedHeadingMsgTest {
     @Test
     public void testHeadingPrecision() throws Exception {
         AirspeedHeadingMsg msg = create("8DA05F219B06B6AF189400CBC33F");
-        assertTrue(msg.hasHeadingStatusFlag());
+        assertTrue(msg.hasHeading());
         assertEquals(243.984375, msg.getHeading(), 0.001);
     }
 
@@ -90,7 +90,7 @@ abstract class AirspeedHeadingMsgTest {
     @Test
     public void testNoHeadingAvailable() throws Exception {
         AirspeedHeadingMsg msg = create("8d4400cd9b0000b4f87000e71a10");
-        assertFalse(msg.hasHeadingStatusFlag());
+        assertFalse(msg.hasHeading());
         assertNull(msg.getHeading());
     }
 

@@ -129,6 +129,8 @@ and CPR decoding made since v4.1.3.
   `hasSelectedAltitudeInfo` → `hasSelectedAltitude`, `hasSelectedHeadingInfo` → `hasSelectedHeading`,
   `hasTrackHeadingInfo` → `hasTrackHeading`, `hasVelocityInfo` → `hasVelocity`, `hasVerticalRateInfo` →
   `hasVerticalRate`, and `hasGeoMinusBaroInfo`/`getGeoMinusBaro` → `hasDiffBaroAlt`/`getDiffBaroAlt` (see below).
+- `hasHeadingStatusFlag()` → `hasHeading()` on the airspeed and heading messages, in ADS-B, ADS-R and TIS-B alike,
+  named as `hasAirspeed()` next to it and as the heading of the Wx AIREP alternate weather state message
   `SelectedVerticalIntention` (BDS 4,0) names its MCP/FCU mode status accessor `hasMode` as well
 - `DataLinkCapabilityReport` (BDS 1,0) names its ACAS accessors as ICAO Annex 10 Volume IV (6th edition)
   §4.3.8.4.2.2.3 and Table 3-6 define the bits: `isTcasOperationalCoordinationMessage` → `isOCMTransmitCapability`,
