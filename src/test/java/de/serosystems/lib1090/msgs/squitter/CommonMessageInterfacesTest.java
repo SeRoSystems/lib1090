@@ -27,7 +27,9 @@ import org.junit.jupiter.api.Test;
 import java.util.Arrays;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -98,5 +100,68 @@ class CommonMessageInterfacesTest {
         // the TIS-B coarse position message carries a position, but no navigation integrity category
         assertTrue(PositionMsg.class.isAssignableFrom(CoarsePositionMsg.class));
         assertFalse(PositionMsgWithNavigationCharacteristics.class.isAssignableFrom(CoarsePositionMsg.class));
+    }
+
+    @Test
+    void surveillanceStatusAndAltitudeCode() {
+        for (Class<?> common : Arrays.asList(SurveillanceStatusMsg.class, AltitudeCodeMsg.class)) {
+            assertAllImplement(common, Arrays.asList(
+                    AirbornePositionMsg.class,
+                    // ADS-B
+                    de.serosystems.lib1090.msgs.adsb.AirbornePositionV0Msg.class,
+                    de.serosystems.lib1090.msgs.adsb.AirbornePositionV1Msg.class,
+                    de.serosystems.lib1090.msgs.adsb.AirbornePositionV2Msg.class,
+                    de.serosystems.lib1090.msgs.adsb.AirbornePositionV3Msg.class,
+                    // ADS-R
+                    de.serosystems.lib1090.msgs.adsr.AirbornePositionV1Msg.class,
+                    de.serosystems.lib1090.msgs.adsr.AirbornePositionV2Msg.class,
+                    de.serosystems.lib1090.msgs.adsr.AirbornePositionV3Msg.class,
+                    // TIS-B
+                    FineAirbornePositionMsg.class));
+
+            // a surface position message reports neither
+            assertFalse(common.isAssignableFrom(SurfacePositionMsg.class));
+        }
+    }
+
+    /**
+     * A message that is no airborne position message, but reports both fields.
+     */
+    private static final class Fields implements SurveillanceStatusMsg, AltitudeCodeMsg {
+        private final byte surveillanceStatus;
+        private final short altitudeEncoded;
+
+        Fields(byte surveillanceStatus, short altitudeEncoded) {
+            this.surveillanceStatus = surveillanceStatus;
+            this.altitudeEncoded = altitudeEncoded;
+        }
+
+        @Override
+        public byte getSurveillanceStatusEncoded() {
+            return surveillanceStatus;
+        }
+
+        @Override
+        public short getAltitudeEncoded() {
+            return altitudeEncoded;
+        }
+    }
+
+    /**
+     * Neither interface asks for more than the field itself, so it can be implemented on its own.
+     */
+    @Test
+    void surveillanceStatusAndAltitudeCodeOnTheirOwn() {
+        // 38000 ft in 25 ft increments, i.e. with the Q bit (0x10) set
+        Fields spi = new Fields((byte) 3, (short) 0xC38);
+        assertTrue(spi.hasSPI());
+        assertFalse(spi.hasAlert());
+        assertEquals("SPI condition", spi.getSurveillanceStatusDescription());
+        assertEquals(Boolean.TRUE, spi.hasQBit());
+
+        Fields temporaryAlert = new Fields((byte) 2, (short) 0);
+        assertTrue(temporaryAlert.hasAlert());
+        assertFalse(temporaryAlert.hasSPI());
+        assertNull(temporaryAlert.hasQBit(), "no altitude, no Q bit");
     }
 }
