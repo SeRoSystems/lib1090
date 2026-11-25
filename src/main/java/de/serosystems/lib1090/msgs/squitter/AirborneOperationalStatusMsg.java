@@ -21,21 +21,16 @@ package de.serosystems.lib1090.msgs.squitter;
 /**
  * Common API for ADS-B airborne operational status messages.
  */
-public interface AirborneOperationalStatusMsg extends OperationalStatusMsg, SILMsg, NACpMsg {
+public interface AirborneOperationalStatusMsg extends OperationalStatusV1V2V3Msg {
 
     byte SUBTYPE_CODE = 0;
 
     /**
      * @return the subtype code, 0 for airborne operational status messages
      */
+    @Override
     default byte getSubtypeCode() {
         return SUBTYPE_CODE;
     }
-
-    /**
-     * @return the NIC supplement A to the format type code of position messages, ED-102B
-     * §2.2.3.2.7.2.6
-     */
-    boolean getNICSupplementA();
 
 }

@@ -1,0 +1,68 @@
+/*
+ *  This file is part of lib1090.
+ *  Copyright (C) 2026 SeRo Systems GmbH
+ *
+ *  lib1090 is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  lib1090 is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with de.serosystems.lib1090.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package de.serosystems.lib1090.msgs.squitter;
+
+import de.serosystems.lib1090.msgs.adsb.OperationalStatusV0Msg;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Which message classes the interfaces that span versions and subtypes cover, so that a caller can read what
+ * they share without telling the classes apart.
+ */
+class CommonMessageInterfacesTest {
+
+    private static void assertAllImplement(Class<?> common, List<Class<?>> classes) {
+        for (Class<?> c : classes)
+            assertTrue(common.isAssignableFrom(c), c.getName() + " should be a " + common.getSimpleName());
+    }
+
+    @Test
+    void operationalStatusOfVersions1To3() {
+        assertAllImplement(OperationalStatusV1V2V3Msg.class, List.of(
+                // by version
+                OperationalStatusV1Msg.class,
+                OperationalStatusV2Msg.class,
+                OperationalStatusV2V3Msg.class,
+                // by subtype
+                AirborneOperationalStatusMsg.class,
+                SurfaceOperationalStatusMsg.class,
+                // ADS-B
+                de.serosystems.lib1090.msgs.adsb.AirborneOperationalStatusV1Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirborneOperationalStatusV2Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirborneOperationalStatusV3Msg.class,
+                de.serosystems.lib1090.msgs.adsb.SurfaceOperationalStatusV1Msg.class,
+                de.serosystems.lib1090.msgs.adsb.SurfaceOperationalStatusV2Msg.class,
+                de.serosystems.lib1090.msgs.adsb.SurfaceOperationalStatusV3Msg.class,
+                // ADS-R
+                de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV1Msg.class,
+                de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV2Msg.class,
+                de.serosystems.lib1090.msgs.adsr.AirborneOperationalStatusV3Msg.class,
+                de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV1Msg.class,
+                de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV2Msg.class,
+                de.serosystems.lib1090.msgs.adsr.SurfaceOperationalStatusV3Msg.class));
+
+        // version 0 reports none of what the interface declares
+        assertFalse(OperationalStatusV1V2V3Msg.class.isAssignableFrom(OperationalStatusV0Msg.class));
+    }
+}

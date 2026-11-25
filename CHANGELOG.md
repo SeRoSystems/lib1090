@@ -337,6 +337,10 @@ and CPR decoding made since v4.1.3.
 - Added a common `TargetStateAndStatusV2V3Msg` interface for the fields that target state and status versions 2 and 3
   add to version 1, i.e. the source of the selected altitude, the barometric pressure setting and the autopilot and
   navigation modes, across ADS-B and ADS-R (#179)
+- Added a common `OperationalStatusV1V2V3Msg` interface for what the operational status messages of versions 1 to 3
+  share, i.e. the subtype, the NIC supplement A, the NACp and the SIL, across airborne and surface, ADS-B and ADS-R.
+  `OperationalStatusV1Msg`, `OperationalStatusV2V3Msg`, `AirborneOperationalStatusMsg` and
+  `SurfaceOperationalStatusMsg` extend it, where each declared them on its own
 - CPR local decoding is now exposed as public API
 - TIS-B velocity messages report NIC supplement A from ME bit 47, which no earlier release decoded, and the decoder
   carries it to that target's position messages — the supplement TABLE N-16 needs, which TIS-B places in the
