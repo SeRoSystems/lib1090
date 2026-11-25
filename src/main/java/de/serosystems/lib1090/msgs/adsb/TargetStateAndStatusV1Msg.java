@@ -24,6 +24,7 @@ import de.serosystems.lib1090.exceptions.BadFormatException;
 import de.serosystems.lib1090.exceptions.UnspecifiedFormatError;
 import de.serosystems.lib1090.msgs.modes.TypeCodedExtendedSquitter;
 import de.serosystems.lib1090.msgs.squitter.EmergencyStateMsg;
+import de.serosystems.lib1090.msgs.squitter.NICBaroMsg;
 import de.serosystems.lib1090.msgs.squitter.TargetStateAndStatusMsg;
 
 import java.io.Serializable;
@@ -36,7 +37,7 @@ import java.io.Serializable;
  * ONE (1) for compliant Transmitting Subsystems; this Subtype=0 format is decoded here only for
  * backward compatibility with legacy transmitters.
  */
-public class TargetStateAndStatusV1Msg extends TypeCodedExtendedSquitter implements Serializable, TargetStateAndStatusMsg, EmergencyStateMsg, ADSBMsg {
+public class TargetStateAndStatusV1Msg extends TypeCodedExtendedSquitter implements Serializable, TargetStateAndStatusMsg, EmergencyStateMsg, NICBaroMsg, ADSBMsg {
 
     private static final long serialVersionUID = 1112214139901070039L;
 

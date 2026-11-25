@@ -21,7 +21,7 @@ package de.serosystems.lib1090.msgs.squitter;
 /**
  * Common API for ADS-B airborne operational status version 1 and 2 messages.
  */
-public interface AirborneOperationalStatusV1V2Msg extends AirborneOperationalStatusMsg {
+public interface AirborneOperationalStatusV1V2Msg extends AirborneOperationalStatusMsg, NICBaroMsg {
 
     /**
      * @return the barometric altitude integrity code (NIC_BARO) which indicates whether
@@ -29,6 +29,7 @@ public interface AirborneOperationalStatusV1V2Msg extends AirborneOperationalSta
      * §2.2.3.2.7.2.10, which used to define it, is now a "Reserved Section...removed and no
      * longer applicable". The governing former-standard reference is ED-102A §2.2.3.2.7.2.10.
      */
+    @Override
     boolean getBarometricAltitudeIntegrityCode();
 
     /**

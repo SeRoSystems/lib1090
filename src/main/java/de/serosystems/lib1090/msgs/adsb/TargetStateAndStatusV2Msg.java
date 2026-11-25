@@ -22,6 +22,7 @@ import de.serosystems.lib1090.decoding.BitReader;
 import de.serosystems.lib1090.exceptions.BadFormatException;
 import de.serosystems.lib1090.exceptions.UnspecifiedFormatError;
 import de.serosystems.lib1090.msgs.modes.TypeCodedExtendedSquitter;
+import de.serosystems.lib1090.msgs.squitter.NICBaroMsg;
 import de.serosystems.lib1090.msgs.squitter.TargetStateAndStatusV2V3Msg;
 
 import java.io.Serializable;
@@ -30,7 +31,7 @@ import java.io.Serializable;
  * Decoder for the ADS-B version 2 target state and status message, as defined in ED-102B
  * Appendix N §N.5.3 Figure N-23 (legacy format retained for backward compatibility).
  */
-public class TargetStateAndStatusV2Msg extends TypeCodedExtendedSquitter implements Serializable, TargetStateAndStatusV2V3Msg, ADSBMsg {
+public class TargetStateAndStatusV2Msg extends TypeCodedExtendedSquitter implements Serializable, TargetStateAndStatusV2V3Msg, NICBaroMsg, ADSBMsg {
 
     private static final long serialVersionUID = 8402350306532746670L;
 

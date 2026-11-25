@@ -362,8 +362,10 @@ public class ExampleDecoder {
             System.out.println("          Surveillance/Source Integrity Level (SIL): "
                     + tStatus.getSILEncoded() + " (" + tStatus.getSourceIntegrityLevel() + ")");
             System.out.println("          Has SIL supplement: " + tStatus.getSILSupplement());
-            System.out.println("          Barometric altitude cross-checked: "
-                    + tStatus.getBarometricAltitudeIntegrityCode());
+            // version 3 no longer transmits the barometric altitude integrity code
+            if (tStatus instanceof NICBaroMsg)
+                System.out.println("          Barometric altitude cross-checked: "
+                        + ((NICBaroMsg) tStatus).getBarometricAltitudeIntegrityCode());
             if (tStatus.hasSelectedAltitude()) {
                 System.out.println("          Selected altitude: " + tStatus.getSelectedAltitude() + " ft");
             } else {
