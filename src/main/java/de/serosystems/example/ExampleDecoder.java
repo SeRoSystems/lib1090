@@ -199,14 +199,15 @@ public class ExampleDecoder {
             System.out.println("[" + icao24 + "]: Airspeed: " +
                     (airspeed.hasAirspeed() ? airspeed.getAirspeed() + " kt" : "unknown"));
 
-            if (decoder.getAdsbVersion(msg) == 0) {
-                // version 0 flag indicates true or magnetic north
-                System.out.println("          Heading: " + airspeed.getHeading() + "° relative to " +
-                        (airspeed.hasHeading() ? "magnetic north" : "true north"));
+            // the heading status bit tells whether a heading is available, in every version
+            if (!airspeed.hasHeading()) {
+                System.out.println("          Heading: unknown");
+            } else if (decoder.getAdsbVersion(msg) == 0) {
+                // version 0 always reports the heading relative to magnetic north, ED-102B §N.2.3.11 TABLE N-11 NOTE 3
+                System.out.println("          Heading: " + airspeed.getHeading() + "° relative to magnetic north");
             } else {
-                // version 1+ flag indicates if heading is available at all
-                System.out.println("          Heading: " +
-                        (airspeed.hasHeading() ? airspeed.getHeading() + "°" : "unknown"));
+                // from version 1 on, the aircraft operational status message tells the reference direction
+                System.out.println("          Heading: " + airspeed.getHeading() + "°");
             }
 
             if (airspeed.hasVerticalRate())
