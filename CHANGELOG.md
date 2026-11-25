@@ -239,6 +239,10 @@ and CPR decoding made since v4.1.3.
 - TIS-B coarse position messages report their ground speed through `getGroundSpeed()`, an `Interval` in knots with
   both ends and their bounds, instead of `getMinGroundSpeed()` and `getMaxGroundSpeed()`. The raw code is
   `getGroundSpeedEncoded()` (#166)
+- `getSurveillanceStatus()` of the TIS-B coarse position message → `getSurveillanceStatusEncoded()`, as on the
+  airborne position messages. The message implements the new `SurveillanceStatusMsg` and `AltitudeCodeMsg` (see New
+  Features), ED-102A §2.2.17.3.5 defining both fields as those of the airborne position message, which adds
+  `hasAlert()`, `hasSPI()` and `getAltitudeEncoded()`
 - The difference from barometric altitude is reported through `getDiffBaroAlt()` as a `DiffBaroAlt` in the new
   package `decoding.diffbaroalt`: an `Interval` in feet, a value, and whether the code is unknown, undefined or
   saturated. It replaces `getGeoMinusBaro()` returning `Integer`, and decodes each version with its own table.
@@ -356,7 +360,7 @@ and CPR decoding made since v4.1.3.
 - Added the interfaces `SurveillanceStatusMsg` and `AltitudeCodeMsg` for the surveillance status and the 12-bit
   altitude field with its Q bit. `AirbornePositionMsg` extends both, where it declared their accessors itself, so a
   message that reports them without being an airborne position message, e.g. one of TYPE Code 0 held apart from
-  those, can offer them to the same callers
+  those, can offer them to the same callers. The TIS-B coarse position message is one
 - Added a common `AirspeedMsg` interface for the messages that report an airspeed, i.e. the airspeed and heading
   messages of versions 0 to 2 and the Wx AIREP weather messages of version 3, with `hasAirspeed()`,
   `getAirspeedEncoded()`, `getAirspeed()`, `isTrueAirspeed()` and `isAirspeedSaturated()`. The Wx AIREP weather
