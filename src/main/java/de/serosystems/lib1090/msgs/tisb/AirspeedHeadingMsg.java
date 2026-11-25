@@ -243,7 +243,7 @@ public class AirspeedHeadingMsg extends TypeCodedExtendedSquitter implements Ser
      *
      * @return true if horizontal reference direction is magnet north; false if true north; null if info not available
      */
-    public Boolean isMagneticHeading() {
+    public Boolean isHeadingReferencedToMagneticNorth() {
         return hasGeoFlag() ? null : magneticHeading;
     }
 

@@ -75,7 +75,7 @@ public interface AirspeedHeadingMsg extends AirborneVelocityMsg, AirspeedMsg {
      *     {@link AirborneOperationalStatusV1V2Msg#isHeadingReferencedToMagneticNorth()}, ED-102A
      *     §2.2.3.2.6.3.7 NOTE 3</li>
      *     <li>TIS-B: the true/magnetic heading type of this message, see
-     *     {@link de.serosystems.lib1090.msgs.tisb.AirspeedHeadingMsg#isMagneticHeading()}, ED-102A
+     *     {@link de.serosystems.lib1090.msgs.tisb.AirspeedHeadingMsg#isHeadingReferencedToMagneticNorth()}, ED-102A
      *     §2.2.17.3.4.7</li>
      * </ul>
      *
