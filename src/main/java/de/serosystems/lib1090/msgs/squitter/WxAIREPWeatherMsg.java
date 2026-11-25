@@ -32,10 +32,10 @@ public interface WxAIREPWeatherMsg extends WxAIREPMsg, AirspeedMsg {
     byte getIcingStatusEncoded();
 
     /**
-     * @return the raw air temperature type bit: {@code false} means "total air temperature",
-     * {@code true} means "static air temperature", ED-102B §2.2.3.2.7.6.4.6 TABLE 2-90
+     * @return true if air temperature is static air temperature, false if air temperature is total air
+     * temperature, which is the air temperature type bit as transmitted, ED-102B §2.2.3.2.7.6.4.6 TABLE 2-90
      */
-    boolean getAirTemperatureType();
+    boolean isStaticAirTemperature();
 
     /**
      * @return the raw encoded air temperature field, ED-102B §2.2.3.2.7.6.4.7 TABLE 2-91
@@ -54,7 +54,7 @@ public interface WxAIREPWeatherMsg extends WxAIREPMsg, AirspeedMsg {
      *
      * @return a lower bound for the air temperature in degrees Celsius, {@code -77} meaning "below
      * -76.5°C", or {@code null} if unavailable
-     * @see #getAirTemperatureType() to determine whether this is total or static air temperature
+     * @see #isStaticAirTemperature() to determine whether this is total or static air temperature
      */
     default Double getAirTemperature() {
         if (!hasAirTemperature()) return null;

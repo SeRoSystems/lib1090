@@ -152,7 +152,7 @@ public class WxAIREPWeatherStateMsg extends TypeCodedExtendedSquitter implements
     }
 
     @Override
-    public boolean getAirTemperatureType() {
+    public boolean isStaticAirTemperature() {
         return airTemperatureType;
     }
 
