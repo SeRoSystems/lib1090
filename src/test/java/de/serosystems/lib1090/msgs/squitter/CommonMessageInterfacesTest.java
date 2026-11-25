@@ -19,6 +19,9 @@
 package de.serosystems.lib1090.msgs.squitter;
 
 import de.serosystems.lib1090.msgs.adsb.OperationalStatusV0Msg;
+import de.serosystems.lib1090.msgs.tisb.CoarsePositionMsg;
+import de.serosystems.lib1090.msgs.tisb.FineAirbornePositionMsg;
+import de.serosystems.lib1090.msgs.tisb.FineSurfacePositionMsg;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -64,5 +67,35 @@ class CommonMessageInterfacesTest {
 
         // version 0 reports none of what the interface declares
         assertFalse(OperationalStatusV1V2V3Msg.class.isAssignableFrom(OperationalStatusV0Msg.class));
+    }
+
+    @Test
+    void positionWithNavigationCharacteristics() {
+        assertAllImplement(PositionMsgWithNavigationCharacteristics.class, List.of(
+                AirbornePositionMsg.class,
+                SurfacePositionMsg.class,
+                // ADS-B
+                de.serosystems.lib1090.msgs.adsb.AirbornePositionV0Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirbornePositionV1Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirbornePositionV2Msg.class,
+                de.serosystems.lib1090.msgs.adsb.AirbornePositionV3Msg.class,
+                de.serosystems.lib1090.msgs.adsb.SurfacePositionV0Msg.class,
+                de.serosystems.lib1090.msgs.adsb.SurfacePositionV1Msg.class,
+                de.serosystems.lib1090.msgs.adsb.SurfacePositionV2Msg.class,
+                de.serosystems.lib1090.msgs.adsb.SurfacePositionV3Msg.class,
+                // ADS-R
+                de.serosystems.lib1090.msgs.adsr.AirbornePositionV1Msg.class,
+                de.serosystems.lib1090.msgs.adsr.AirbornePositionV2Msg.class,
+                de.serosystems.lib1090.msgs.adsr.AirbornePositionV3Msg.class,
+                de.serosystems.lib1090.msgs.adsr.SurfacePositionV1Msg.class,
+                de.serosystems.lib1090.msgs.adsr.SurfacePositionV2Msg.class,
+                de.serosystems.lib1090.msgs.adsr.SurfacePositionV3Msg.class,
+                // TIS-B
+                FineAirbornePositionMsg.class,
+                FineSurfacePositionMsg.class));
+
+        // the TIS-B coarse position message carries a position, but no navigation integrity category
+        assertTrue(PositionMsg.class.isAssignableFrom(CoarsePositionMsg.class));
+        assertFalse(PositionMsgWithNavigationCharacteristics.class.isAssignableFrom(CoarsePositionMsg.class));
     }
 }
