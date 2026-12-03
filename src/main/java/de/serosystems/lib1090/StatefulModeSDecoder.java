@@ -545,8 +545,9 @@ public class StatefulModeSDecoder<P extends PositionResult> {
 
         if (ftc == 23) { // Test Message, check subtype
             int subtype = es1090.getMessage()[0] & 0x7;
-            if (subtype == 7 && (dd.adsbVersion == 1 || versionUnknown)) // Mode A code
-                return new ModeACodeV1Msg(es1090);
+            // Mode A code, defined for versions 0 and 1 alike, so not gated on versionUnknown
+            if (subtype == 7 && dd.adsbVersion <= 1)
+                return new RegionalModeABroadcastMsg(es1090);
         }
 
         if (ftc == 24) {
@@ -960,8 +961,6 @@ public class StatefulModeSDecoder<P extends PositionResult> {
          * Until the version is known, each message that ED-102B TABLE N-1 does not define for version 0 is decoded
          * in the format of the version that defines it:
          * <ul>
-         *     <li>TYPE Code 23 subtype 7, the Mode A code, as version 1, whose layout DO-260 Change 1 also allows
-         *     version 0 transmitters</li>
          *     <li>TYPE Code 29 subtype 0, target state and status, as version 1, unless ME bit 11 is set, which marks
          *     a version 0 TCP/TCP+1 message (ED-102B §N.2.5 NOTE 1)</li>
          *     <li>TYPE Code 29 subtype 1, target state and status, as version 3, as §N.1.2 prescribes; a version 2

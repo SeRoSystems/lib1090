@@ -191,8 +191,8 @@ public class ExampleDecoder {
             if (status instanceof ModeACodeMsg) {
                 System.out.println("          Mode A code is " + ((ModeACodeMsg) status).getIdentity());
             }
-        } else if (msg instanceof ModeACodeV1Msg) {
-            ModeACodeV1Msg modeACode = (ModeACodeV1Msg) msg;
+        } else if (msg instanceof RegionalModeABroadcastMsg) {
+            RegionalModeABroadcastMsg modeACode = (RegionalModeABroadcastMsg) msg;
             System.out.println("[" + icao24 + "]: Mode A code is " + modeACode.getIdentity());
         } else if (msg instanceof AirspeedHeadingMsg) {
             AirspeedHeadingMsg airspeed = (AirspeedHeadingMsg) msg;
