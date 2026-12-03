@@ -27,20 +27,22 @@ import de.serosystems.lib1090.msgs.squitter.ModeACodeMsg;
 import java.io.Serializable;
 
 /**
- * Decoder for the ADS-B version 1 "Regional Mode A Broadcast", TYPE=23 Subtype=7, as ED-102B Appendix
- * N §N.1.3 TABLE N-1 (Format Type Codes for Version 0 through Version 3 Messages) lists it. Versions 2
- * and 3 define only Subtype 0 of TYPE 23, the test message, so the decoder dispatches this class for
- * version 1 targets only, and for targets whose version is not known yet unless
- * {@link de.serosystems.lib1090.StatefulModeSDecoder.Builder#decodeBeforeVersionKnown(boolean)} is disabled.
+ * Decoder for the "Regional Mode A Broadcast", TYPE=23 Subtype=7, of ADS-B versions 0 and 1. ED-102B
+ * Appendix N §N.1.3 TABLE N-1 (Format Type Codes for Version 0 through Version 3 Messages) lists it for
+ * version 1, the "TEST" message with SUBTYPE=7 of DO-260A. DO-260 Change 1 item (1.7) adds the same
+ * message to version 0 as an option for transmit-only Class B1 equipment. Versions 2 and 3 define only
+ * Subtype 0 of TYPE 23, the test message, so the decoder dispatches this class for version 0 and version
+ * 1 targets only. Since version 0 cannot be told apart from a version not known yet,
+ * {@link de.serosystems.lib1090.StatefulModeSDecoder.Builder#decodeBeforeVersionKnown(boolean)} does not
+ * affect it.
  * <p>
- * ED-102B does not give the message's layout. DO-260 Change 1 §2.2.3.2.7.4.2 Figure 2.2.3.2.7.4-2 does,
- * as the DO-260A message it also allows version 0 transmit-only equipment to broadcast: the Mode A
- * (4096) code in ME bits 9-21, "C1, A1, C2, A2, C4, A4, ZERO, B1, D1, B2, D2, B4, D4".
+ * ED-102B does not give the message's layout. DO-260 Change 1 §2.2.3.2.7.4.2 Figure 2.2.3.2.7.4-2 does:
+ * the Mode A (4096) code in ME bits 9-21, "C1, A1, C2, A2, C4, A4, ZERO, B1, D1, B2, D2, B4, D4".
  * <p>
  * From version 2 onwards the Mode A code is broadcast in the Aircraft Status Message, TYPE=28
  * Subtype=1, ED-102B §2.2.3.2.7.8.1 Figure 2-20.
  */
-public class ModeACodeV1Msg extends TypeCodedExtendedSquitter implements Serializable, ModeACodeMsg, ADSBMsg {
+public class RegionalModeABroadcastMsg extends TypeCodedExtendedSquitter implements Serializable, ModeACodeMsg, ADSBMsg {
 
     private static final long serialVersionUID = 5076521250730290369L;
 
@@ -50,7 +52,7 @@ public class ModeACodeV1Msg extends TypeCodedExtendedSquitter implements Seriali
     /**
      * protected no-arg constructor e.g. for serialization with Kryo
      **/
-    protected ModeACodeV1Msg() {
+    protected RegionalModeABroadcastMsg() {
     }
 
     /**
@@ -58,7 +60,7 @@ public class ModeACodeV1Msg extends TypeCodedExtendedSquitter implements Seriali
      * @throws BadFormatException     if message has wrong format
      * @throws UnspecifiedFormatError if message format is not further specified
      */
-    public ModeACodeV1Msg(String rawMessage) throws BadFormatException, UnspecifiedFormatError {
+    public RegionalModeABroadcastMsg(String rawMessage) throws BadFormatException, UnspecifiedFormatError {
         this(new TypeCodedExtendedSquitter(rawMessage));
     }
 
@@ -67,7 +69,7 @@ public class ModeACodeV1Msg extends TypeCodedExtendedSquitter implements Seriali
      * @throws BadFormatException     if message has wrong format
      * @throws UnspecifiedFormatError if message format is not further specified
      */
-    public ModeACodeV1Msg(byte[] rawMessage) throws BadFormatException, UnspecifiedFormatError {
+    public RegionalModeABroadcastMsg(byte[] rawMessage) throws BadFormatException, UnspecifiedFormatError {
         this(new TypeCodedExtendedSquitter(rawMessage));
     }
 
@@ -75,7 +77,7 @@ public class ModeACodeV1Msg extends TypeCodedExtendedSquitter implements Seriali
      * @param squitter extended squitter which contains this Mode A code message
      * @throws BadFormatException if message has wrong format
      */
-    public ModeACodeV1Msg(TypeCodedExtendedSquitter squitter) throws BadFormatException {
+    public RegionalModeABroadcastMsg(TypeCodedExtendedSquitter squitter) throws BadFormatException {
         super(squitter);
 
         if (getFormatTypeCode() != 23)
@@ -106,7 +108,7 @@ public class ModeACodeV1Msg extends TypeCodedExtendedSquitter implements Seriali
 
     @Override
     public String toString() {
-        return "ModeACodeV1Msg{" + super.toString() +
+        return "RegionalModeABroadcastMsg{" + super.toString() +
                 ", messageSubtype=" + messageSubtype +
                 ", modeACode=" + modeACode +
                 '}';
