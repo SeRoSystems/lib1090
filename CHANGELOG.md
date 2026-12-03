@@ -328,8 +328,8 @@ and CPR decoding made since v4.1.3.
   `getAltitudeInterval()` the step itself
 - Added `StatefulModeSDecoder.builder().decodeBeforeVersionKnown(boolean)`, enabled by default, which applies ED-102B
   §N.1.2: before the target's version is known, messages that version 0 does not define are decoded in the format of
-  the version that defines them, i.e. the Mode A code, target state and status (subtype 0 as version 1, subtype 1 as
-  version 3), the TCAS resolution advisory and the message types version 3 introduced. Disabled, they are decoded
+  the version that defines them, i.e. target state and status (subtype 0 as version 1, subtype 1 as version 3), the
+  TCAS resolution advisory and the message types version 3 introduced. Disabled, they are decoded
   only once the version is known, as ED-102A prescribes (#207)
 - Added `StatefulModeSDecoder.builder().resetSilentTargets(boolean)`, enabled by default, which applies ED-102B
   §2.2.10.1.3 b: a target silent for more than 250 seconds starts over with its next message. Disabled, it keeps its
@@ -344,7 +344,7 @@ and CPR decoding made since v4.1.3.
   AIREP aircraft state message. They tell whether every character has a code ICAO Annex 10 Volume IV TABLE 3-8
   defines; the decoded text still shows an undefined code as a space, as before. For BDS 2,0, whose register cannot be
   told from the reply, this is one indication of whether a Comm-B reply carries it
-- Added `ModeACodeV1Msg` to handle the V1 Mode A Code format
+- Added `RegionalModeABroadcastMsg` for the Mode A code broadcast, TYPE=23 Subtype=7, of versions 0 and 1
 - Added a common `AirborneVelocityMsg` interface shared by `AirspeedHeadingMsg` and `VelocityOverGroundMsg`,
   across ADS-B, ADS-R and TIS-B
 - Added a common `TargetStateAndStatusV2V3Msg` interface for the fields that target state and status versions 2 and 3

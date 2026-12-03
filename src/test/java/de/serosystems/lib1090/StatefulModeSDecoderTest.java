@@ -99,13 +99,14 @@ public class StatefulModeSDecoderTest {
     }
 
     @Test
-    public void modeACodeV1_shouldDecode() throws UnspecifiedFormatError, BadFormatException {
+    public void regionalModeABroadcast_shouldDecode() throws UnspecifiedFormatError, BadFormatException {
         decoder.decode(TargetStateAndStatusV1MsgTest.A_OPSTAT_V1, Instant.EPOCH);
 
-        final ModeSDownlinkMsg reply = decoder.decode(ModeACodeV1MsgTest.MODE_A_CODE_V1, Instant.EPOCH);
+        final ModeSDownlinkMsg reply =
+                decoder.decode(RegionalModeABroadcastMsgTest.REGIONAL_MODE_A_BROADCAST, Instant.EPOCH);
 
-        assertInstanceOf(ModeACodeV1Msg.class, reply);
-        assertEquals("6513", ((ModeACodeV1Msg) reply).getIdentity());
+        assertInstanceOf(RegionalModeABroadcastMsg.class, reply);
+        assertEquals("6513", ((RegionalModeABroadcastMsg) reply).getIdentity());
     }
 
     // ------------------------------------------------------------------ separation by address source
@@ -623,8 +624,6 @@ public class StatefulModeSDecoderTest {
     }
 
     private static final VersionCase[] VERSION_CASES = {
-            new VersionCase("Mode A code", me(23 << 3 | 7, false),
-                    null, ModeACodeV1Msg.class, ModeACodeV1Msg.class, null, null),
             new VersionCase("TSS subtype 0", me(29 << 3, false),
                     null, TargetStateAndStatusV1Msg.class, TargetStateAndStatusV1Msg.class, null, null),
             new VersionCase("TSS subtype 0, ME bit 11 set", me(29 << 3, true),
@@ -672,6 +671,32 @@ public class StatefulModeSDecoderTest {
                     assertEquals(expected, d.decode(c.message, Instant.EPOCH).getClass(),
                             c.name + ", decodeBeforeVersionKnown " + option + ", version " + version);
                 }
+            }
+        }
+    }
+
+    /**
+     * The Mode A code, TYPE Code 23 subtype 7, is defined for versions 0 and 1, so it is decoded before the version is
+     * known regardless of {@code decodeBeforeVersionKnown}, and not for versions 2 and 3.
+     */
+    @Test
+    public void modeACode_decodesForVersions0And1Only() throws UnspecifiedFormatError, BadFormatException {
+        final byte[] modeA = me(23 << 3 | 7, false);
+        // null: no operational status; 0: a version 0 operational status
+        final Integer[] versions = {null, 0, 1, 2, 3};
+        for (boolean option : new boolean[]{false, true}) {
+            for (Integer version : versions) {
+                StatefulModeSDecoder<?> d = StatefulModeSDecoder.builder()
+                        .decodeBeforeVersionKnown(option)
+                        .checkParity(false)
+                        .build();
+                if (version != null) d.decode(opStatus(DF17, version, false), Instant.EPOCH);
+
+                Class<?> expected = version == null || version <= 1 ?
+                        RegionalModeABroadcastMsg.class : TypeCodedExtendedSquitter.class;
+
+                assertEquals(expected, d.decode(modeA, Instant.EPOCH).getClass(),
+                        "decodeBeforeVersionKnown " + option + ", version " + version);
             }
         }
     }
