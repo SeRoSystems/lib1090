@@ -128,7 +128,7 @@ public class TargetStateAndStatusV1Msg extends TypeCodedExtendedSquitter impleme
 
     @Override
     public boolean hasSelectedAltitude() {
-        // codes 1011-1023 are invalid (ICAO Doc 9871 Appendix B §B.2.3.9.7)
+        // codes 1011-1023 are invalid
         return verticalDataAvailableAndSourceIndicator != 0 && targetAltitude <= 1010;
     }
 
@@ -144,12 +144,13 @@ public class TargetStateAndStatusV1Msg extends TypeCodedExtendedSquitter impleme
 
     @Override
     public boolean hasSelectedHeading() {
-        return horizontalDataAvailableAndSourceIndicator != 0;
+        // codes 360-511 are invalid
+        return horizontalDataAvailableAndSourceIndicator != 0 && targetHeadingTrackAngle <= 359;
     }
 
     @Override
     public Float getSelectedHeading() {
-        return hasSelectedHeading() ? targetHeadingTrackAngle * (360.f / 512) : null;
+        return hasSelectedHeading() ? (float) targetHeadingTrackAngle : null;
     }
 
     @Override
