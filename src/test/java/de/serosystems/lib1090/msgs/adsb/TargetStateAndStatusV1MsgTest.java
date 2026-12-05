@@ -88,7 +88,7 @@ public class TargetStateAndStatusV1MsgTest {
         assertEquals(13400, tss.getSelectedAltitude());
         assertTrue(tss.hasSelectedHeading());
         assertEquals(128, tss.getSelectedHeadingEncoded());
-        assertEquals(90.f, tss.getSelectedHeading());
+        assertEquals(128.f, tss.getSelectedHeading());
         assertEquals(9, tss.getNACpEncoded());
         assertTrue(tss.getBarometricAltitudeIntegrityCode());
         assertEquals(3, tss.getSILEncoded());
@@ -150,6 +150,30 @@ public class TargetStateAndStatusV1MsgTest {
         }
     }
 
+    @Test
+    public void testSelectedHeadingInWholeDegrees() throws UnspecifiedFormatError, BadFormatException {
+        final TargetStateAndStatusV1Msg tss = decode(withTargetHeading(TSS_V1, 5));
+
+        assertTrue(tss.hasSelectedHeading());
+        assertEquals(5.f, tss.getSelectedHeading());
+    }
+
+    @Test
+    public void testSelectedHeadingOutOfRange() throws UnspecifiedFormatError, BadFormatException {
+        final TargetStateAndStatusV1Msg inRange = decode(withTargetHeading(TSS_V1, 359));
+
+        assertTrue(inRange.hasSelectedHeading());
+        assertEquals(359.f, inRange.getSelectedHeading());
+
+        for (int heading : new int[]{360, 511}) {
+            final TargetStateAndStatusV1Msg tss = decode(withTargetHeading(TSS_V1, heading));
+
+            assertFalse(tss.hasSelectedHeading(), "heading " + heading);
+            assertNull(tss.getSelectedHeading(), "heading " + heading);
+            assertEquals(heading, tss.getSelectedHeadingEncoded(), "heading " + heading);
+        }
+    }
+
     private static TargetStateAndStatusV1Msg decode(String message)
             throws UnspecifiedFormatError, BadFormatException {
         return new TargetStateAndStatusV1Msg(Tools.hexStringToByteArray(message));
@@ -176,6 +200,14 @@ public class TargetStateAndStatusV1MsgTest {
         raw[5] = (byte) ((raw[5] & ~0x01) | ((altitude >> 9) & 0x1));
         raw[6] = (byte) ((altitude >> 1) & 0xFF);
         raw[7] = (byte) ((raw[7] & ~0x80) | ((altitude & 0x1) << 7));
+        return withParity(raw);
+    }
+
+    private static String withTargetHeading(String message, int heading) {
+        byte[] raw = Tools.hexStringToByteArray(message);
+        // ME bits 28-36
+        raw[7] = (byte) ((raw[7] & ~0x1F) | ((heading >> 4) & 0x1F));
+        raw[8] = (byte) ((raw[8] & ~0xF0) | ((heading & 0x0F) << 4));
         return withParity(raw);
     }
 
