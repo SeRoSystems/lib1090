@@ -39,9 +39,10 @@ public class QualifiedAddress implements Serializable {
     /**
      * Different types of addresses in the AA field, see ED-102B §2.2.3.2.1.5 TABLE 2-8,
      * "Determining the Type of Address in the AA Field" (the CF field itself, which this
-     * table keys on for DF=18, is coded per §2.2.3.2.1.3 TABLE 2-7). Reserved values (DF=19
-     * with AF&gt;0) are military-use codings not specified by ED-102B; see ICAO Annex 10
-     * Volume IV §3.1.2.8.8.2.
+     * table keys on for DF=18, is coded per §2.2.3.2.1.3 TABLE 2-7). DF=19 is not in that table,
+     * and ICAO Annex 10 Volume IV §3.1.2.8.8 defines only its AF field, so its AA field is
+     * reserved, whatever the AF; ED-102A took it as an ICAO address for AF=0, see
+     * {@link de.serosystems.lib1090.msgs.ModeSDownlinkMsg#assumingAdsbAddress()}.
      * <p>
      * The address of a reply without an AA field, recovered from its parity field, is typed {@code ICAO24}, although
      * it is not verified; for a Comm-B reply with data parity, it is not even the aircraft address. See
@@ -59,7 +60,7 @@ public class QualifiedAddress implements Serializable {
         // TIS-B/ADS-R management information
         TISB_MANAGEMENT_INFO, // DF=18 with CF=4
         // Reserved (e.g. for military use)
-        RESERVED, // DF=19 with AF>0 or DF=18 with CF=5 and IMF=1 or DF=18 and CF=7
+        RESERVED, // DF=19 (unless taken as ADS-B) or DF=18 with CF=5 and IMF=1 or DF=18 and CF=7
         // Not (yet) determined
         UNKNOWN
     }

@@ -276,7 +276,9 @@ public class ModeSDownlinkMsg implements Serializable {
         // Address in the AA Field", and address source as per QualifiedAddress.Source. For DF=18 with
         // CF=2 and IMF=1, and with CF=3, which ED-102B reserves, the address type follows ED-102A
         // Table 2-11 instead: only version 2 TIS-B sends them, and the decoder decodes them only in its
-        // TIS-B v2 compatibility mode (see StatefulModeSDecoder.Builder#tisbV2CompatibilityMode)
+        // TIS-B v2 compatibility mode (see StatefulModeSDecoder.Builder#tisbV2CompatibilityMode). DF=19 is
+        // not in that table, and ICAO Annex 10 Volume IV §3.1.2.8.8 defines only its AF field, so its AA field
+        // is reserved, whatever the AF (see #assumingAdsbAddress())
         QualifiedAddress.Source source;
         if (downlinkFormat == 18) {
             // check CF
@@ -320,8 +322,7 @@ public class ModeSDownlinkMsg implements Serializable {
                     throw new IllegalStateException("unexpected CF " + firstField);
             }
         } else if (downlinkFormat == 19) {
-            // check AF field
-            type = firstField == 0 ? QualifiedAddress.Type.ICAO24 : QualifiedAddress.Type.RESERVED;
+            type = QualifiedAddress.Type.RESERVED;
             source = QualifiedAddress.Source.TRANSPONDER;
         } else {
             type = QualifiedAddress.Type.ICAO24;
@@ -394,6 +395,33 @@ public class ModeSDownlinkMsg implements Serializable {
         address = reply.address;
     }
 
+    /**
+     * Copy of a reply with another address
+     *
+     * @param reply   instance of ModeSReply to copy from
+     * @param address the address of the copy
+     */
+    private ModeSDownlinkMsg(ModeSDownlinkMsg reply, QualifiedAddress address) {
+        this(reply);
+        this.address = address;
+    }
+
+    /**
+     * This reply with its AA field taken as the 24-bit ICAO address of a transponder, as ED-102A Figure 2-2 NOTE 3
+     * does for DF=19 with AF=0. ED-102B and ICAO Annex 10 Volume IV do not define these bits, so {@link #getAddress()}
+     * types them {@link QualifiedAddress.Type#RESERVED}; whether the assumption holds, the reply does not tell. The
+     * result is a plain reply, to be decoded again.
+     *
+     * @return a copy of this reply with address type {@link QualifiedAddress.Type#ICAO24}
+     * @throws BadFormatException if this is not DF=19 with AF=0
+     */
+    public ModeSDownlinkMsg assumingAdsbAddress() throws BadFormatException {
+        if (downlinkFormat != 19 || firstField != 0)
+            throw new BadFormatException("Not DF=19 with AF=0");
+        return new ModeSDownlinkMsg(this, new QualifiedAddress(address.getAddress(),
+                QualifiedAddress.Type.ICAO24, QualifiedAddress.Source.TRANSPONDER));
+    }
+
 
     /**
      * @return downlink format of the Mode S reply
@@ -417,13 +445,14 @@ public class ModeSDownlinkMsg implements Serializable {
     }
 
     /**
-     * The address of the reply. DF 11, 17, 18 and 19 carry it in the clear, in their AA field. The other formats
-     * (DF 0, 4, 5, 16, 20, 21 and 24) carry it only overlaid on the CRC in their parity field (AP field), and the
-     * address is recovered from there by removing the CRC: it cannot be checked against the reply itself, and a reply
-     * with an undetected bit error yields another address. Callers usually check such addresses against the targets
-     * known from replies with an address in the clear. A Comm-B reply (DF 20, 21) may also carry data parity instead,
-     * and then yields a "Modified AA" rather than the aircraft address; see
-     * {@link de.serosystems.lib1090.msgs.modes.CommBReply}.
+     * The address of the reply. DF 11, 17 and 18 carry it in the clear, in their AA field; DF 19 carries 24 bits in its
+     * place that no standard in force defines, typed {@link QualifiedAddress.Type#RESERVED} (see
+     * {@link #assumingAdsbAddress()}). The other formats (DF 0, 4, 5, 16, 20, 21 and 24) carry it only overlaid on the
+     * CRC in their parity field (AP field), and the address is recovered from there by removing the CRC: it cannot be
+     * checked against the reply itself, and a reply with an undetected bit error yields another address. Callers
+     * usually check such addresses against the targets known from replies with an address in the clear. A Comm-B reply
+     * (DF 20, 21) may also carry data parity instead, and then yields a "Modified AA" rather than the aircraft address;
+     * see {@link de.serosystems.lib1090.msgs.modes.CommBReply}.
      *
      * @return fully qualified address (with type)
      */
@@ -529,9 +558,9 @@ public class ModeSDownlinkMsg implements Serializable {
     }
 
     /**
-     * Two replies are equal if they have the same downlink format and content, and the same parity field once the CRC
-     * is removed. Whether the CRC still has to be removed or already has been is taken from {@code crcRemoved} of the
-     * constructors.
+     * Two replies are equal if they have the same downlink format and content, the same parity field once the CRC is
+     * removed, and the same address. Whether the CRC still has to be removed or already has been is taken from
+     * {@code crcRemoved} of the constructors.
      */
     @Override
     public boolean equals(Object o) {
@@ -545,14 +574,9 @@ public class ModeSDownlinkMsg implements Serializable {
         if (this.getDownlinkFormat() != other.getDownlinkFormat())
             return false;
 
-        // most common
-        if (this.getDownlinkFormat() == 11 && !this.address.equals(other.address))
-            return false;
-
-        // ads-b
-        if (this.getDownlinkFormat() == 17 && !this.address.equals(other.address))
-            return false;
-        if (this.getDownlinkFormat() == 18 && !this.address.equals(other.address))
+        // the address follows from the content and the parity field, except for its type in a DF=19 reply, which
+        // depends on whether it has been taken as an ADS-B address (see #assumingAdsbAddress())
+        if (!this.address.equals(other.address))
             return false;
 
         // check the full payload

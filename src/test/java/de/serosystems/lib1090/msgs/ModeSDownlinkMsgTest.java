@@ -45,6 +45,45 @@ class ModeSDownlinkMsgTest {
     }
 
     /**
+     * The AA field of DF=19 with AF=0 is taken as the ICAO address of a transponder only on request, and only that
+     * format can be taken so.
+     */
+    @Test
+    void assumingAdsbAddress_onlyForDf19Af0() throws Exception {
+        ModeSDownlinkMsg raw = new ModeSDownlinkMsg("984840D6202CC371C32CE0000000", true);
+        assertEquals(new QualifiedAddress(0x4840D6, QualifiedAddress.Type.RESERVED,
+                QualifiedAddress.Source.TRANSPONDER), raw.getAddress());
+
+        ModeSDownlinkMsg assumed = raw.assumingAdsbAddress();
+        assertEquals(new QualifiedAddress(0x4840D6, QualifiedAddress.Type.ICAO24,
+                QualifiedAddress.Source.TRANSPONDER), assumed.getAddress());
+        assertSame(ModeSDownlinkMsg.class, assumed.getClass());
+        assertArrayEquals(raw.getPayload(), assumed.getPayload());
+        assertEquals(raw.getParity(), assumed.getParity());
+        assertTrue(assumed.checkParity());
+
+        assertThrows(BadFormatException.class,
+                () -> new ModeSDownlinkMsg("9A4840D6202CC371C32CE0000000", true).assumingAdsbAddress());
+        assertThrows(BadFormatException.class,
+                () -> new ModeSDownlinkMsg("8D4840D6202CC371C32CE0576098").assumingAdsbAddress());
+    }
+
+    /**
+     * A DF=19 reply taken as ADS-B has another address than the same reply as received, so the two are not equal,
+     * which their hash codes, which include the address, require.
+     */
+    @Test
+    void df19WithAndWithoutAdsbAddress_isNotEqual() throws Exception {
+        ModeSDownlinkMsg raw = new ModeSDownlinkMsg("984840D6202CC371C32CE0000000", true);
+        ModeSDownlinkMsg assumed = raw.assumingAdsbAddress();
+
+        assertNotEquals(raw, assumed);
+        assertNotEquals(assumed, raw);
+        assertEquals(assumed, raw.assumingAdsbAddress());
+        assertEquals(assumed.hashCode(), raw.assumingAdsbAddress().hashCode());
+    }
+
+    /**
      * A malformed hex string is a bad format, as the constructors document, rather than an unchecked exception or a
      * message decoded from converted garbage.
      */

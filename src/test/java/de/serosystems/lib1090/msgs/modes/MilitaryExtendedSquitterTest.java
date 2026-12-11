@@ -23,6 +23,7 @@ import de.serosystems.lib1090.Tools;
 import de.serosystems.lib1090.exceptions.BadFormatException;
 import de.serosystems.lib1090.msgs.ModeSDownlinkMsg;
 import de.serosystems.lib1090.msgs.QualifiedAddress;
+import de.serosystems.lib1090.msgs.adsb.IdentificationV0Msg;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -40,7 +41,8 @@ class MilitaryExtendedSquitterTest {
 
     /**
      * Every AF value decodes, where DF=19 with AF other than 0 used to throw "Military frame not
-     * implemented" before reaching this class.
+     * implemented" before reaching this class. No standard in force defines the AA field of DF=19,
+     * so its address is reserved, AF=0 included.
      */
     @Test
     void testEveryApplicationFieldDecodes() throws Exception {
@@ -50,9 +52,28 @@ class MilitaryExtendedSquitterTest {
             assertInstanceOf(MilitaryExtendedSquitter.class, msg, "AF=" + af);
             assertEquals(af, ((MilitaryExtendedSquitter) msg).getApplicationField(), "AF=" + af);
             assertEquals(0xABCDEF, msg.getAddress().getAddress(), "AF=" + af);
-            assertEquals(af == 0 ? QualifiedAddress.Type.ICAO24 : QualifiedAddress.Type.RESERVED,
-                    msg.getAddress().getType(), "AF=" + af);
+            assertEquals(QualifiedAddress.Type.RESERVED, msg.getAddress().getType(), "AF=" + af);
+            assertEquals(QualifiedAddress.Source.TRANSPONDER, msg.getAddress().getSource(), "AF=" + af);
         }
+    }
+
+    /**
+     * Decoded as ADS-B on request, DF=19 with AF=0 carries its AA field as the ICAO address of a
+     * transponder, as ED-102A defines it; the other AF values stay military extended squitters.
+     */
+    @Test
+    void testDecodedAsAdsbOnRequest() throws Exception {
+        StatefulModeSDecoder<?> decoder = StatefulModeSDecoder.builder().decodeDf19Adsb(true).build();
+
+        // identification of 4840D6 from DF=17 8D4840D6202CC371C32CE0576098
+        ModeSDownlinkMsg msg = decoder.decode("984840D6202CC371C32CE0000000", true, Instant.EPOCH);
+        assertInstanceOf(IdentificationV0Msg.class, msg);
+        assertEquals(new QualifiedAddress(0x4840D6, QualifiedAddress.Type.ICAO24,
+                QualifiedAddress.Source.TRANSPONDER), msg.getAddress());
+
+        msg = decoder.decode(df19(2), Instant.EPOCH);
+        assertInstanceOf(MilitaryExtendedSquitter.class, msg);
+        assertEquals(QualifiedAddress.Type.RESERVED, msg.getAddress().getType());
     }
 
     /**

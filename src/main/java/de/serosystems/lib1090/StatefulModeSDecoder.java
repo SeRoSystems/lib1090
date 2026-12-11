@@ -147,9 +147,11 @@ public class StatefulModeSDecoder<P extends PositionResult> {
                 // no longer guaranteed to conform to the ADS-B format; so it is only decoded as such
                 // if explicitly enabled (see Builder#decodeDf19Adsb)
                 if (modes.getDownlinkFormat() == 17 ||
-                        modes.getDownlinkFormat() == 18 && modes.getFirstField() < 2 ||
-                        modes.getDownlinkFormat() == 19 && modes.getFirstField() == 0 && decodeDf19Adsb) {
+                        modes.getDownlinkFormat() == 18 && modes.getFirstField() < 2) {
                     return decodeADSB(modes, timestamp);
+                } else if (modes.getDownlinkFormat() == 19 && modes.getFirstField() == 0 && decodeDf19Adsb) {
+                    // the AA field is taken as an ICAO address only here, as ED-102A does
+                    return decodeADSB(modes.assumingAdsbAddress(), timestamp);
                 } else if (modes.getDownlinkFormat() == 18 && modes.getFirstField() == 2 && !tisbV2CompatibilityMode &&
                         modes.getAddress().getType() == QualifiedAddress.Type.MODEA_TRACK) {
                     // CF=2 with IMF=1 (Mode A code and track file number) is reserved per ED-102B; still
@@ -904,6 +906,10 @@ public class StatefulModeSDecoder<P extends PositionResult> {
          * sure that it actually contains an ADS-B message. Note that even under ED-102A, processing
          * of this message was also only optional.
          * Defaults to false; enable only if you rely on this legacy behavior.
+         * <p>
+         * The decoded messages carry the AA field as the ICAO address of a transponder, as ED-102A defines it, see
+         * {@link ModeSDownlinkMsg#assumingAdsbAddress()}; otherwise its type is
+         * {@link QualifiedAddress.Type#RESERVED}.
          *
          * @param decodeDf19Adsb whether to decode DF=19/AF=0 as ADS-B
          * @return this builder
