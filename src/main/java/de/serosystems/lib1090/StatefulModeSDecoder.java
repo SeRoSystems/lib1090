@@ -580,7 +580,15 @@ public class StatefulModeSDecoder<P extends PositionResult> {
                 return new WxAIREPAlternateWeatherStateMsg(es1090);
         }
 
-        // TODO: Wx PIREP message (FTC=27)
+        if (ftc == 27 && (dd.adsbVersion >= 3 || versionUnknown)) { // Wx PIREP message, check subtype
+            int subtype = es1090.getMessage()[0] & 0x7;
+            if (subtype == 0)
+                return new WxPIREPFlightWeatherMsg(es1090);
+            else if (subtype == 1)
+                return new WxPIREPTempWindTurbulenceMsg(es1090);
+            else if (subtype == 2)
+                return new WxPIREPHazardousWeatherMsg(es1090);
+        }
 
         if (ftc == 28) { // aircraft status message, check subtype
             int subtype = es1090.getMessage()[0] & 0x7;
@@ -972,8 +980,8 @@ public class StatefulModeSDecoder<P extends PositionResult> {
          *     <li>TYPE Code 29 subtype 1, target state and status, as version 3, as §N.1.2 prescribes; a version 2
          *     message read this way loses only NIC<sub>BARO</sub>, ME bit 44, which version 3 reserves</li>
          *     <li>TYPE Code 28 subtype 2, the TCAS resolution advisory, which version 2 introduced</li>
-         *     <li>the message types and subtypes version 3 introduced: TYPE Code 25 (HVA), TYPE Code 26 (Wx AIREP)
-         *     and TYPE Code 28 subtypes 3 and 4</li>
+         *     <li>the message types and subtypes version 3 introduced: TYPE Code 25 (HVA), TYPE Code 26 (Wx AIREP),
+         *     TYPE Code 27 (Wx PIREP) and TYPE Code 28 subtypes 3 and 4</li>
          * </ul>
          * Once the version is known, this option has no effect. ADS-R is not affected: it is not defined for version
          * 0, so an ADS-R message is decoded only once the version is known.

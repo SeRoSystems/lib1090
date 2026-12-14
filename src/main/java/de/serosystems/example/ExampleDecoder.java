@@ -23,6 +23,7 @@ import de.serosystems.lib1090.StatefulModeSDecoder;
 import de.serosystems.lib1090.Tools;
 import de.serosystems.lib1090.cpr.HeuristicPositionDecoder;
 import de.serosystems.lib1090.decoding.diffbaroalt.DiffBaroAlt;
+import de.serosystems.lib1090.decoding.pirep.Layer;
 import de.serosystems.lib1090.decoding.quality.SystemDesignAssurance;
 import de.serosystems.lib1090.exceptions.BadFormatException;
 import de.serosystems.lib1090.exceptions.UnspecifiedFormatError;
@@ -434,6 +435,35 @@ public class ExampleDecoder {
                     (wxAltWeather.hasAirTemperature() ? wxAltWeather.getAirTemperature() + "°C" : "unknown"));
             System.out.println("          Airspeed (" + (wxAltWeather.isTrueAirspeed() ? "TAS" : "IAS") + "): " +
                     (wxAltWeather.hasAirspeed() ? ">= " + wxAltWeather.getAirspeed() : "unknown") + " kt");
+        } else if (msg instanceof WxPIREPFlightWeatherMsg) {
+            WxPIREPFlightWeatherMsg pirep = (WxPIREPFlightWeatherMsg) msg;
+            System.out.println("[" + icao24 + "]: Wx PIREP Flight Weather reported");
+            System.out.println("          PIREP time: " + (pirep.hasPIREPTime() ? pirep.getPIREPTime() + " min ago" : "unknown"));
+            System.out.println("          Flight visibility: " + (pirep.hasFlightVisibility() ? pirep.getFlightVisibility() + " SM" : "unknown"));
+            System.out.println("          Flight weather: " + pirep.getFlightWeather1().getText() + ", " +
+                    pirep.getFlightWeather2().getText() + ", " + pirep.getFlightWeather3().getText());
+            System.out.println("          Layer A: " + layer(pirep.getLayer()));
+        } else if (msg instanceof WxPIREPTempWindTurbulenceMsg) {
+            WxPIREPTempWindTurbulenceMsg pirep = (WxPIREPTempWindTurbulenceMsg) msg;
+            System.out.println("[" + icao24 + "]: Wx PIREP Temp, Wind & Turbulence reported");
+            System.out.println("          Air temperature (" + (pirep.isStaticAirTemperature() ? "static" : "total") + "): " +
+                    (pirep.hasAirTemperature() ? pirep.getAirTemperature() + "°C" : "unknown"));
+            System.out.println("          Wind: " + (pirep.hasWindDirection() ? pirep.getWindDirection() + "° magnetic" : "unknown") +
+                    " at " + (pirep.hasWindSpeed() ? pirep.getWindSpeed() + " kt" : "unknown"));
+            System.out.println("          Turbulence: " + pirep.getTurbulenceIntensity().getText() + ", " +
+                    pirep.getTurbulenceDuration().getText() + ", " + pirep.getTurbulenceLocation().getText());
+            System.out.println("          Layer B: " + layer(pirep.getLayer()));
+        } else if (msg instanceof WxPIREPHazardousWeatherMsg) {
+            WxPIREPHazardousWeatherMsg pirep = (WxPIREPHazardousWeatherMsg) msg;
+            System.out.println("[" + icao24 + "]: Wx PIREP Hazardous Weather reported");
+            System.out.println("          Icing: " + pirep.getIcing().getText());
+            System.out.println("          Airspeed change: " + (pirep.hasAirspeedChange() ? pirep.getAirspeedChange() + " kt" : "unknown") +
+                    " at " + (pirep.hasWindShearHeight() ? pirep.getWindShearHeight() + " ft AGL" : "unknown height"));
+            System.out.println("          Runway: " + (pirep.isWithdrawLast() ? "withdraw last PIREP" :
+                    pirep.hasRunwayNumber() ? pirep.getRunwayNumber() + " (" + pirep.getRunwayPosition().getText() + "), braking action " +
+                            pirep.getBrakingAction().getText() : "unknown"));
+            System.out.println("          Turbulence type: " + pirep.getTurbulenceType().getText());
+            System.out.println("          Layer C: " + layer(pirep.getLayer()));
         } else if (msg instanceof TypeCodedExtendedSquitter) {
             System.out.println("[" + icao24 + "]: Unknown extended squitter with type code " + ((TypeCodedExtendedSquitter) msg).getFormatTypeCode() + "!");
         } else if (msg instanceof ShortACAS) {
@@ -483,6 +513,12 @@ public class ExampleDecoder {
         } else if (msg.getClass() == ModeSDownlinkMsg.class) {
             System.out.println("[" + icao24 + "]: Unknown message with DF " + msg.getDownlinkFormat());
         }
+    }
+
+    private static String layer(Layer layer) {
+        return layer.getHeightType().getText() + " at " + (layer.hasHeight() ? layer.getHeight() + " ft MSL" : "unknown height") +
+                ", thickness " + (layer.isInLayer() ? "in layer" : layer.hasThickness() ? layer.getThickness() + " ft" : "unknown") +
+                ", coverage " + layer.getCoverage().getText();
     }
 
     private static String acasStatus(AirAirSurveillanceReply reply) {
