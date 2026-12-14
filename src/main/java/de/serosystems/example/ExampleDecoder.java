@@ -417,10 +417,10 @@ public class ExampleDecoder {
             System.out.println("[" + icao24 + "]: Wx AIREP Weather State reported");
             System.out.println("          Icing status: " + wxWeather.getIcingStatusEncoded());
             System.out.println("          Wind quality indicator: " + wxWeather.getWindQualityIndicatorEncoded());
-            System.out.println("          Wind speed: " + (wxWeather.hasWindSpeed() ? ">= " + wxWeather.getWindSpeed() : "unknown") + " kt");
+            System.out.println("          Wind speed: " + (wxWeather.hasWindSpeed() ? wxWeather.getWindSpeed() + " kt" : "unknown"));
             System.out.println("          Wind direction: " + (wxWeather.hasWindDirection() ? ">= " + wxWeather.getWindDirection() : "unknown") + "°");
             System.out.println("          Air temperature (" + (wxWeather.isStaticAirTemperature() ? "static" : "total") + "): " +
-                    (wxWeather.hasAirTemperature() ? ">= " + wxWeather.getAirTemperature() : "unknown") + "°C");
+                    (wxWeather.hasAirTemperature() ? wxWeather.getAirTemperature() + "°C" : "unknown"));
             System.out.println("          Airspeed (" + (wxWeather.isTrueAirspeed() ? "TAS" : "IAS") + "): " +
                     (wxWeather.hasAirspeed() ? ">= " + wxWeather.getAirspeed() : "unknown") + " kt");
         } else if (msg instanceof WxAIREPAlternateWeatherStateMsg) {
@@ -431,7 +431,7 @@ public class ExampleDecoder {
             System.out.println("          Heading (" + (wxAltWeather.isHeadingReferencedToMagneticNorth() ? "magnetic" : "true") + "): " +
                     (wxAltWeather.hasHeading() ? ">= " + wxAltWeather.getHeading() : "unknown") + "°");
             System.out.println("          Air temperature (" + (wxAltWeather.isStaticAirTemperature() ? "static" : "total") + "): " +
-                    (wxAltWeather.hasAirTemperature() ? ">= " + wxAltWeather.getAirTemperature() : "unknown") + "°C");
+                    (wxAltWeather.hasAirTemperature() ? wxAltWeather.getAirTemperature() + "°C" : "unknown"));
             System.out.println("          Airspeed (" + (wxAltWeather.isTrueAirspeed() ? "TAS" : "IAS") + "): " +
                     (wxAltWeather.hasAirspeed() ? ">= " + wxAltWeather.getAirspeed() : "unknown") + " kt");
         } else if (msg instanceof TypeCodedExtendedSquitter) {

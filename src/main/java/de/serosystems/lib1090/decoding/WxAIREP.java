@@ -115,12 +115,16 @@ public final class WxAIREP {
     }
 
     /**
+     * The wind speed as the interval its code stands for, ED-102B §2.2.3.2.7.6.4.4 TABLE 2-88: steps of 1 kt, code
+     * N standing for N - 1 up to N kt, and code 255 for any wind speed of 254 kt or more.
+     *
      * @param encoded the raw 8-bit wind speed field
-     * @return a lower bound for the wind speed in knots, or {@code null} if unavailable
+     * @return the interval of the wind speed in knots, or {@code null} if unavailable
      */
-    public static Short windSpeed(int encoded) {
+    public static Interval windSpeed(int encoded) {
         if (encoded == 0) return null;
-        return (short) (encoded - 1);
+        if (encoded == 255) return Interval.of(Bound.AT_LEAST, 254, Bound.NONE, Double.NaN);
+        return Interval.of(Bound.AT_LEAST, encoded - 1, Bound.BELOW, encoded);
     }
 
     /**
@@ -131,6 +135,21 @@ public final class WxAIREP {
     public static Double windDirection(int encoded) {
         if (encoded == 0) return null;
         return (encoded - 1) / 1023. * 360;
+    }
+
+    /**
+     * The air temperature as the interval its code stands for, ED-102B §2.2.3.2.7.6.4.7 TABLE 2-91: steps of
+     * 0.5 °C, code N standing for N * 0.5 - 77.5 up to N * 0.5 - 77 °C. Code 1 is any temperature below -76.5 °C,
+     * code 255 any of 50 °C or more.
+     *
+     * @param encoded the raw 8-bit air temperature field
+     * @return the interval of the air temperature in degrees Celsius, or {@code null} if unavailable
+     */
+    public static Interval airTemperature(int encoded) {
+        if (encoded == 0) return null;
+        if (encoded == 1) return Interval.of(Bound.NONE, Double.NaN, Bound.BELOW, -76.5);
+        if (encoded == 255) return Interval.of(Bound.AT_LEAST, 50, Bound.NONE, Double.NaN);
+        return Interval.of(Bound.AT_LEAST, encoded * 0.5 - 77.5, Bound.BELOW, encoded * 0.5 - 77);
     }
 
     /**

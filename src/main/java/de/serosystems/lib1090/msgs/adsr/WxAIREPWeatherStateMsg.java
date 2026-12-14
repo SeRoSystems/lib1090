@@ -19,6 +19,7 @@
 package de.serosystems.lib1090.msgs.adsr;
 
 import de.serosystems.lib1090.decoding.BitReader;
+import de.serosystems.lib1090.decoding.Interval;
 import de.serosystems.lib1090.decoding.WxAIREP;
 import de.serosystems.lib1090.exceptions.BadFormatException;
 import de.serosystems.lib1090.exceptions.UnspecifiedFormatError;
@@ -125,11 +126,11 @@ public class WxAIREPWeatherStateMsg extends TypeCodedExtendedSquitter implements
     }
 
     /**
-     * Decode the wind speed field.
+     * Decode the wind speed field, ED-102B §2.2.3.2.7.6.4.4 TABLE 2-88.
      *
-     * @return a lower bound for the wind speed in knots, or {@code null} if unavailable
+     * @return the interval of the wind speed in knots, or {@code null} if unavailable
      */
-    public Short getWindSpeed() {
+    public Interval getWindSpeed() {
         return WxAIREP.windSpeed(windSpeedEncoded);
     }
 

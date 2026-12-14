@@ -18,6 +18,9 @@
 
 package de.serosystems.lib1090.msgs.squitter;
 
+import de.serosystems.lib1090.decoding.Interval;
+import de.serosystems.lib1090.decoding.WxAIREP;
+
 /**
  * Common API for the weather-related ADS-B/ADS-R Wx AIREP subtypes: the weather state subtype (1),
  * ED-102B §2.2.3.2.7.6.4, and the alternate weather state subtype (2), ED-102B §2.2.3.2.7.6.5.
@@ -52,13 +55,12 @@ public interface WxAIREPWeatherMsg extends WxAIREPMsg, AirspeedMsg {
     /**
      * Decode the air temperature field.
      *
-     * @return a lower bound for the air temperature in degrees Celsius, {@code -77} meaning "below
-     * -76.5°C", or {@code null} if unavailable
+     * @return the interval of the air temperature in degrees Celsius, or {@code null} if unavailable, see
+     * {@link WxAIREP#airTemperature(int)}
      * @see #isStaticAirTemperature() to determine whether this is total or static air temperature
      */
-    default Double getAirTemperature() {
-        if (!hasAirTemperature()) return null;
-        return getAirTemperatureEncoded() * 0.5 - 77.5;
+    default Interval getAirTemperature() {
+        return WxAIREP.airTemperature(getAirTemperatureEncoded());
     }
 
     /**
