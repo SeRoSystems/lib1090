@@ -27,10 +27,10 @@ and CPR decoding made since v4.1.3.
   `BadFormatException`: `DataLinkCapabilityReport.decode()` (BDS 1,0), the `AircraftIdentification` constructor (BDS
   2,0), which now declares it, and the `ACASActiveResolutionAdvisoryReport` constructor (BDS 3,0), whose
   `BadFormatException` used to stand for an unassigned threat bearing only (#165)
-- `ThreatIdentityData.getRange()` returns the estimated range, (n - 1)/10 NM for code n from 2 to 126, where it
-  returned the lower bound, 0.05 NM less; the return type is unchanged, so code relying on the lower bound now gets a
-  value 0.05 NM higher without a compile error. Codes 1 (less than 0.05 NM) and 127 (greater than 12.55 NM) give
-  `null`. `getBearing()` returns the middle of the bearing step, 6n - 3 degrees, as a `Float` instead of the
+- `ThreatIdentityData.getRange()` returns the estimated range, (n - 1)/10 NM for code n from 2 to 126. v4.1.3 meant
+  to return the lower bound, 0.05 NM less, but divided in integer arithmetic and returned ⌊(n - 1)/10⌋ - 0.05 NM
+  (see Bug Fixes); the return type is unchanged, so the values differ without a compile error. Codes 1 (less than
+  0.05 NM) and 127 (greater than 12.55 NM) give `null`, where v4.1.3 returned 0.05 and 11.95 NM. `getBearing()` returns the middle of the bearing step, 6n - 3 degrees, as a `Float` instead of the
   `Float[]` with its lower and upper end. The new `getRangeInterval()` and `getBearingInterval()` give the steps as
   ICAO Annex 10 Volume IV §4.3.8.4.2.2.1.6.2 and §4.3.8.4.2.2.1.6.3 state them, as `getAltitudeInterval()` does for the
   binary altitude (#186)
@@ -76,6 +76,9 @@ and CPR decoding made since v4.1.3.
   takes part in `equals`/`hashCode`, and its constructors take it as a third argument. The same address received via
   DF=17 and via ADS-R, for example, now yields two unequal addresses; code that keys its own per-target data on
   `QualifiedAddress` will see them as separate targets, as ED-102B requires for reports
+- Removed the static helpers `StatefulModeSDecoder.isPosition(...)`, `isAirbornePosition(...)` and
+  `isSurfacePosition(...)`, which tested the removed `ModeSDownlinkMsg.subtype`; test for `PositionMsg`,
+  `AirbornePositionMsg` or `SurfacePositionMsg` with `instanceof` instead
 - CPR local/global decoding now requires a timestamp (previously optional)
 - A local CPR decode that comes out with a latitude beyond the poles gives no position, as a global one:
   `CPREncodedPosition.decodeLocal(...)` returns `null`. The stateful position decoder used to return such a position
@@ -99,8 +102,8 @@ and CPR decoding made since v4.1.3.
   tell the type. `positionDecoderSupplier(...)` and `positionDecoderSupplierDefault(...)` of the builder return a new
   builder of the position decoder's type with the options set so far, and leave the builder they are called on as it
   is
-- The altitude of a position decoded from a message without a valid altitude is `null`; after a global decode, it
-  was 0
+- Removed `cpr.CompactPositionReporting`; `CPREncodedPosition.decodeGlobal(...)` and `decodeLocal(...)` replace its
+  `decodeGlobalPosition(...)` and `decodeLocalPosition(...)`
 - Operational status messages no longer expose Capability Class Code and Operational Mode Code subfields directly.
   The actual information carried in these fields depend on a selector inside the field. In ADS-B v2 and before, only
   a single selector has been used, so the carried information was always the same and could be embedded into the message
@@ -114,12 +117,28 @@ and CPR decoding made since v4.1.3.
 - Renamed operational status accessors so the prefix says what the value asserts: `is…` for a current state with the
   predicate word spelling out what `true` means, `supports…` for a reporting capability, `has…` only for a fixed
   property of the installation. `hasOperationalTCAS` → `isCollisionAvoidanceOperational`, `hasActiveIDENTSwitch` →
-  `isIDENTSwitchActive`, `hasTCASResolutionAdvisory` → `isTCASResolutionAdvisoryActive`, `hasModeSReplyRateLimiting` →
+  `isIDENTSwitchActive`, `hasModeSReplyRateLimiting` →
   `isModeSReplyRateLimitingActive`, `hasRemainWellClearActive` → `isRemainWellClearActive`, `hasPositionOffsetApplied`
   → `isPositionOffsetApplied`, `hasReceivingATCServices` → `isReceivingATCServices`, `hasAirReferencedVelocity` →
   `supportsARVReport`, `hasTargetStateReport` → `supportsTSReport`, `hasLowTxPower` → `isB2Low` (the standard calls the
   subfield "B2 Low", and it is neither unconditional nor static), and
   `getTargetChangeReportCapabilityEncoded` → `getTCReportCapabilityLevelEncoded`
+- `isCollisionAvoidanceOperational()` means what it says in every version. For version 1, v4.1.3's
+  `hasOperationalTCAS()` returned ME bit 11 as transmitted, which version 1 defines as "Not-TCAS", so for version 1
+  targets the result is now inverted, without a compile error. Versions 0 and 2 are unchanged
+- An operational status of version 1 or 2 whose capability class has a format selector other than 0 is decoded, its
+  field reported as `UnknownCapabilityClassCode`; v4.1.3 threw `BadFormatException`. For version 1 the selector
+  includes ME bits 13–14, so a capability class with these bits set, which v4.1.3 read as the version 1 layout, is
+  now unknown
+- Removed `msgs.adsr.OperationalStatusV0Msg`, `AirbornePositionV0Msg` and `SurfacePositionV0Msg`: ADS-R is not
+  defined for version 0, and the decoder no longer decodes it
+- `getVersion()` of the operational status messages → `getMOPSVersion()`, declared by `OperationalStatusMsg` for
+  every version, since the number tells which MOPS the transmitter conforms to (0 for DO-260/ED-102 up to 3 for
+  DO-260C/ED-102B)
+- `IdentificationMsg` names its accessors as the other messages do: `getIdentity()` → `getIdentification()`,
+  `getEmitterCategory()` → `getEmitterCategoryEncoded()` for the numerical category, and `getCategoryDescription()` →
+  `getEmitterCategory()` for its description. `getEmitterCategory()` thus exists in both versions, but returns a
+  `String` instead of a `byte`
 - Renamed three accessors library-wide, since the same members exist on position and target-state messages:
   `hasNICSupplement{A,B,C}()` → `getNICSupplement{A,B,C}()` and `hasSILSupplement()` → `getSILSupplement()` (the bit is
   the supplement value, not a predicate), and `getHorizontalReferenceDirection()` →
@@ -156,9 +175,9 @@ and CPR decoding made since v4.1.3.
   `getActiveTransponderSideIndicator()` and `isChangeFlag()` are only on `DataLinkCapabilityReportV6`
 - `getBarometricPressureSetting()` of target state and status messages returns the barometric pressure setting itself,
   800 to 1208 mb, as `SelectedVerticalIntention` (BDS 4,0) already did: the field carries the setting minus 800 mb
-  (ED-102B §2.2.3.2.7.1.3.4). v4.1.3 returned the field value; the return type is unchanged, so code that added 800
-  itself now gets a wrong value without a compile error. The field value is available as the new
-  `getBarometricPressureSettingEncoded()` (#183)
+  (ED-102B §2.2.3.2.7.1.3.4). v4.1.3 returned the setting minus 800 mb; the return type is unchanged, so code that
+  added 800 itself now gets a wrong value without a compile error. The raw code n, standing for (n - 1) × 0.8 mb
+  above 800 mb, is available as the new `getBarometricPressureSettingEncoded()` (#183)
 - `hasTCASResolutionAdvisory()` is now `isCollisionAvoidanceResolutionAdvisoryActive()`, taking version 3's term ("CA RA
   Active") as the unified name, with `isTCASResolutionAdvisoryActive()` available on the version 1 and 2
   layouts under the term those standards use. The same generalization as ME 11, where version 3 renamed
@@ -210,11 +229,8 @@ and CPR decoding made since v4.1.3.
   `EmergencyStateV3`) carrying its text. `getReportedEmergencyState()` gives the version 3 value ED-102B Appendix N
   maps it to, which is what to compare across versions. ED-102B gives no mapping for version 2; its codes mean what
   version 1's do, so version 1's mapping is applied
-- `EmergencyOrPriorityStatusV0V1Msg` is split into `EmergencyOrPriorityStatusV0Msg` and
-  `EmergencyOrPriorityStatusV1Msg`, versions 0 and 1 mapping code 6 differently
 - New interface `EmergencyStateMsg` carries the emergency state accessors. `EmergencyOrPriorityStatusMsg` extends it,
-  and the version 1 target state and status message implements it, its `getEmergencyPriorityStatus()` becoming
-  `getEmergencyStateEncoded()`
+  and so does the version 1 target state and status message, which this release adds
 - `getAirplaneLength()` and `getAirplaneWidth()` on surface operational status messages are replaced by
   `getAircraftVehicleSize()`, a constant of the transmitting version's table in the new package `decoding.size`:
   `AircraftVehicleSizeV1V2` for ED-102B TABLE N-18 and ED-102A TABLE 2-74, `AircraftVehicleSizeV3` for ED-102B
@@ -275,6 +291,15 @@ and CPR decoding made since v4.1.3.
   selected altitude, so messages with a selected altitude from 16,352 to 32,704 ft or from 49,120 ft were lost. With
   `StatefulModeSDecoder.builder().decodeBeforeVersionKnown(false)`, they are decoded only once the version is known, as
   ED-102A and ED-102B §N.2.5 NOTE 2 require (#207)
+- Messages are decoded only for the ADS-B versions that define them. For a target known to be version 1, the TCAS RA
+  broadcast (TYPE Code 28 subtype 2) and target state and status subtype 1 are no longer decoded, and subtype 0 is
+  decoded as `TargetStateAndStatusV1Msg` instead of returned as a plain `ExtendedSquitter`. The decoder takes the
+  version only from an operational status message, TYPE Code 31 subtype 0, or subtype 1 with a version other than 0;
+  v4.1.3 took it from any TYPE Code 31 message, reserved subtypes included
+- The velocity components are named for the direction they are positive in: `getEastToWestVelocity()` →
+  `getWestToEastVelocity()` and `getNorthToSouthVelocity()` → `getSouthToNorthVelocity()`, each with the opposite
+  sign. `getHeading()` of the ADS-R and TIS-B velocity over ground messages, which returned the track angle, →
+  `getTrueTrackAngle()`, as for ADS-B
 
 ### New Features
 
@@ -583,8 +608,6 @@ and CPR decoding made since v4.1.3.
 - `ThreatIdentityData.getRange()` returned 0.05 NM both for code 1, "less than 0.05 NM", and code 2, 0.05 to
   0.15 NM, so the two could not be told apart (#186)
 
-Note: this release also includes all fixes from v4.1.3 below, which were made directly on `main` before that
-maintenance release was cut from an earlier point in history.
 
 ## v4.1.3
 

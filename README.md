@@ -4,6 +4,9 @@ lib1090 [![Maven Central](https://img.shields.io/maven-central/v/de.sero-systems
 This is a Mode S, ADS-B, TIS-B and ADS-R decoding library for Java. It was forked from the OpenSky Network's
 (http://www.opensky-network.org) java-adsb library and refactored entirely to accommodate TIS-B and ADS-R.
 
+Upgrading from v4? Version 5 changes the API in many places. See the
+[migration guide from v4 to v5](MIGRATION-v4-to-v5.md).
+
 It is based on these references:
 
 * ICAO Aeronautical Telecommunications Annex 10 Volume IV, 6th edition (Surveillance Radar and Collision Avoidance
