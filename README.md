@@ -1,8 +1,8 @@
-lib1090 [![Maven Central](https://img.shields.io/maven-central/v/de.sero-systems/lib1090.svg?label=Maven%20Central)](https://search.maven.org/search?q=g:%22de.sero-systems%22%20AND%20a:%22lib1090%22)
+lib1090 [![Maven Central](https://maven-badges.sml.io/sonatype-central/de.sero-systems/lib1090/badge.svg)](https://central.sonatype.com/artifact/de.sero-systems/lib1090)
 =========
 
 This is a Mode S, ADS-B, TIS-B and ADS-R decoding library for Java. It was forked from the OpenSky Network's
-(http://www.opensky-network.org) java-adsb library and refactored entirely to accommodate TIS-B and ADS-R.
+(https://opensky-network.org) java-adsb library and refactored entirely to accommodate TIS-B and ADS-R.
 
 Upgrading from v4? Version 5 changes the API in many places. See the
 [migration guide from v4 to v5](MIGRATION-v4-to-v5.md).
@@ -239,4 +239,4 @@ We have also published this project on Maven Central. Just include the following
 </dependency>
 ```
 
-Get the latest version number [here](https://search.maven.org/artifact/de.sero-systems/lib1090).
+Get the latest version number [here](https://central.sonatype.com/artifact/de.sero-systems/lib1090).
